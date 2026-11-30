@@ -1062,7 +1062,7 @@ const TEACHER = 'Mr. Romanek'; // shown around the game
 const CLASS_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxBGj1Bd8BZhVjb7ia4wGrT3oNzbjIii0qxEi4LsmdEy5DE8WNbypQhKGP0hBJaug/exec';
 /* Version check: the published build has its own id, and version.txt on the website holds the newest id.
    When a newer game is online, the hub says so and reloads itself (never in the middle of a game). */
-const BUILD_ID = '202611271432';
+const BUILD_ID = '202611302025';
 let lastVersionCheck = 0, newVersion = null;
 async function checkVersion(force) {
   if (BUILD_ID === 'dev' || newVersion === 'reloading' || !/^https?:/.test(location.protocol)) return;
@@ -4602,7 +4602,7 @@ function pigeonLaunch() {
   const p = P(), qs = [];
   for (let i = 0; i < 80; i++) { const q = classQuestion(); qs.push({ skill: q.skill, text: q.text, answer: q.answer }); }
   const T = pigeonTimes();
-  try { localStorage.setItem('numberIsland.pigeonTicket', JSON.stringify({ pid: p.id, name: p.name, at: Date.now(), qs, startSecs: T.start, bonus: T.bonus })); } catch (e) {}
+  try { localStorage.setItem('numberIsland.pigeonTicket', JSON.stringify({ pid: p.id, name: p.name, at: Date.now(), qs, startSecs: T.start, bonus: T.bonus, wp: !/^(off|no|0)$/i.test(String((store.settings || {}).pigeonWP || 'On').trim()) })); } catch (e) {}
   $('#gameBody').innerHTML = `<div class="picker"><h3>🐦 Taking off…</h3><p class="note">Loading the city. This can take a few seconds.</p></div>`;
   save(); setTimeout(() => { location.href = 'pigeon.html'; }, 300);
 }
@@ -4616,12 +4616,13 @@ function pigeonResult() {
   session = { notes: [], badges: [], coins0: p.coins, xp0: p.xp, t0: Date.now(), game: 'pigeon' };
   (r.log || []).forEach(x => { record(x.skill, !!x.ok); noteFact({ skill: x.skill, text: x.text, answer: x.answer }, x.skill, !!x.ok); });
   const coins = (r.right || 0) * 8; if (coins) reward(coins, coins); // + 2 a right answer from record() = 10 a snack
+  const wpRight = (r.wp || []).filter(x => x.ok).length, wpCoins = Math.max(0, Math.min(200, r.wpCoins || 0)); if (wpCoins) reward(wpCoins, wpCoins); // word problem places
   const stars = r.right >= 10 ? 3 : r.right >= 5 ? 2 : 1;
   const g = gameStats('pigeon'); g.best = Math.max(g.best || 0, r.right || 0); g.stars = Math.max(g.stars || 0, stars);
   checkBadges({ finished: true, stars });
-  logActivity('Pigeon Pigeon', `${r.right || 0} snacks · ${r.right || 0} of ${(r.log || []).length} right`, stars, 'mult');
+  logActivity('Pigeon Pigeon', `${r.right || 0} snacks · ${r.right || 0} of ${(r.log || []).length} right` + ((r.wp || []).length ? ` · word problems ${wpRight} of ${r.wp.length}` : ''), stars, 'mult');
   store.current = prev || r.pid; save(); scheduleSync(1500);
-  toast(`🐦 Welcome back! ${r.right || 0} snack${r.right === 1 ? '' : 's'} = 🪙 ${(r.right || 0) * 10} coins`, true);
+  toast(`🐦 Welcome back! ${r.right || 0} snack${r.right === 1 ? '' : 's'}` + ((r.wp || []).length ? ` + ${wpRight} word problem${wpRight === 1 ? '' : 's'}` : '') + ` = 🪙 ${(r.right || 0) * 10 + wpCoins} coins`, true);
 }
 
 /* ---------- Don't Get Caught! (classroom) ----------

@@ -46,6 +46,12 @@ css = """
   .miFb.good { color: #1E8A4C; } .miFb.bad { color: #B3261E; }
   .miBtn { font-size: 18px; padding: 12px 20px; background: #23A866; color: #fff; margin-top: 12px; }
   .miLines { text-align: left; margin: 8px auto; display: grid; gap: 4px; font-size: 17px; }
+  .miQtext.word { font-size: 19px; font-weight: 700; line-height: 1.35; text-align: left; background: #fff; border: 2px solid #E3D9B8; border-radius: 12px; padding: 10px 12px; }
+  .miBar.hide { visibility: hidden; height: 0; margin: 0; border: 0; }
+  #miW { position: fixed; inset: 0; z-index: 81; display: none; align-items: center; justify-content: center; background: rgba(20,30,40,.55); }
+  #miW.show { display: flex; }
+  #miW .miBtn.no { background: #fff; color: #1E2A33; margin-left: 8px; }
+  .miStars { font-size: 30px; letter-spacing: 4px; margin: 4px 0; }
 </style>"""
 rep("</style>", css)
 html = """
@@ -60,6 +66,7 @@ html = """
   <div class="miFb" id="miFb"></div>
 </div></div>
 <div id="miEnd"><div class="miCard"><h2 id="miEndHead">🐦 Time to land!</h2><div class="miLines" id="miEndLines"></div><button class="miBtn" id="miHome" type="button">🏝️ Back to Math Island</button></div></div>
+<div id="miW"><div class="miCard"><h2 id="miWhead"></h2><p id="miWtext" style="font-size:17px;margin:6px 0 4px"></p><div class="miStars" id="miWstars"></div><div><button class="miBtn" id="miWgo" type="button">Let's go! 🚀</button><button class="miBtn no" id="miWno" type="button">Not now</button></div></div></div>
 <div id="miGate"><div class="miCard"><h2>🐦 Pigeon Pigeon</h2><p>Open Pigeon Pigeon from the Math Island main screen to play.</p><button class="miBtn" id="miGateBtn" type="button">🏝️ Go to Math Island</button></div></div>
 """
 pad = ''.join(f'<button type="button" data-k="{k}">{k}</button>' for k in [7,8,9,4,5,6,1,2,3]) + '<button type="button" class="del" data-k="del">⌫</button><button type="button" data-k="0">0</button><button type="button" class="ok" data-k="ok">✓</button>'
@@ -83,10 +90,10 @@ js = r"""
   const dur = n => n >= 60 ? (n % 60 ? `${Math.floor(n / 60)} min ${n % 60} s` : n === 60 ? '1 minute' : `${n / 60} minutes`) : n + (n === 1 ? ' second' : ' seconds');
   document.querySelectorAll('.mathnote').forEach(el => { el.innerHTML = el.innerHTML.replace(/\(a surprise: 5 seconds to 1 minute\)/, BLO === BHI ? `(${dur(BLO)})` : `(a surprise: ${dur(BLO)} to ${dur(BHI)})`); });
   let left = Number(ticket.startSecs) > 0 ? Number(ticket.startSecs) : START_SECS, last = performance.now(), qi = 0, over = false, current = null;
-  const log = [];
+  const log = [], wpLog = []; let wpCoins = 0;
   const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   function saveResult() {
-    const r = { pid: ticket.pid, at: Date.now(), snacks: log.filter(x => x.ok).length, right: log.filter(x => x.ok).length, wrong: log.filter(x => !x.ok && !x.slow).length, slow: log.filter(x => x.slow).length, log };
+    const r = { pid: ticket.pid, at: Date.now(), snacks: log.filter(x => x.ok).length, right: log.filter(x => x.ok).length, wrong: log.filter(x => !x.ok && !x.slow).length, slow: log.filter(x => x.slow).length, log, wp: wpLog, wpCoins };
     try { localStorage.setItem('numberIsland.pigeonResult', JSON.stringify(r)); } catch (e) {}
     return r;
   }
@@ -108,7 +115,7 @@ js = r"""
     if (current) { clearInterval(current.timer); $('miQ').classList.remove('show'); }
     const r = saveResult();
     $('miEndHead').textContent = head;
-    $('miEndLines').innerHTML = `<div>🍜 Snacks eaten: <b>${r.snacks}</b></div><div>✅ Right answers: <b>${r.right}</b> of ${log.length}</div><div>🪙 Coins you earned: <b>${fmt(r.right * 10)}</b> <small>(10 for each snack)</small></div>`;
+    $('miEndLines').innerHTML = `<div>🍜 Snacks eaten: <b>${r.snacks}</b></div><div>✅ Right answers: <b>${r.right}</b> of ${log.length}</div>` + (wpLog.length ? `<div>⭐ Word problems: <b>${wpLog.filter(x => x.ok).length}</b> of ${wpLog.length} right</div>` : '') + `<div>🪙 Coins you earned: <b>${fmt(r.right * 10 + wpCoins)}</b></div>`;
     $('miEnd').classList.add('show');
   }
   $('miHome').addEventListener('click', home);
@@ -136,6 +143,7 @@ js = r"""
   function answer(slow) {
     const c = current; if (!c || c.answered) return; c.answered = true; clearInterval(c.timer);
     const ok = !slow && c.val !== '' && Number(c.val) === c.q.answer;
+    if (c.wp) return wpAnswered(c, ok);
     log.push({ skill: c.q.skill, text: c.q.text, answer: c.q.answer, ok, slow: !!slow });
     const fb = $('miFb');
     if (ok) {
@@ -150,6 +158,86 @@ js = r"""
     saveResult();
     setTimeout(() => { $('miQ').classList.remove('show'); current = null; if (!over) { window.__paused = false; last = performance.now(); } c.done(ok); }, ok ? 900 : 1700);
   }
+  /* ---- Word problem places: go inside a special place (Romy Cafe, the discos, the giant box) for 3 themed word problems ---- */
+  const WP_ON = ticket.wp !== false, WP_N = 3, WP_SECS = 20, WP_COINS = 15, WP_PERFECT = 10;
+  const NAMES = ['Mina', 'Jun', 'Leo', 'Ava', 'Sam', 'Yuna', 'Max', 'Ella', 'Noah', 'Zoe', 'Ben', 'Hana', 'Theo', 'Mia'];
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), N = () => NAMES[R(0, NAMES.length - 1)];
+  const WP = {
+    cafe: { head: '☕ Romy Café challenge!', intro: 'Help at the café! Answer 3 café word problems for bonus time and coins.', make: [
+      () => { const a = R(3, 9), n = R(3, 9), w = N(); return [`Lattes cost ${a} coins each. ${w} buys ${n} lattes for friends. How many coins does ${w} pay?`, a * n]; },
+      () => { const a = R(2, 6), b = R(2, 6), n = R(2, 6), w = N(); return [`A croissant costs ${a} coins and a hot chocolate costs ${b} coins. ${w} buys ${n} of each. How many coins is that altogether?`, n * (a + b)]; },
+      () => { const k = R(3, 9), m = R(3, 9); return [`The baker made ${k * m} cupcakes. She puts ${k} cupcakes in each box. How many boxes does she fill?`, m]; },
+      () => { const a = R(3, 9), n = R(2, 7), r = R(1, 9), w = N(); return [`${w} has ${a * n + r} coins and buys ${n} slices of cake that cost ${a} coins each. How many coins are left?`, r]; },
+      () => { const t = R(4, 9), c = R(2, 4), e = R(1, 9), sit = t * c - e; return [`Romy Café has ${t} tables with ${c} chairs at each table. ${e} chairs are empty. How many people are sitting down?`, sit]; },
+      () => { const g = R(3, 8), p = R(3, 9); return [`${g * p} people are waiting for the rooftop patio. Each umbrella table seats ${p} people. How many tables do they need?`, g]; } ] },
+    disco: { head: '🪩 Disco challenge!', intro: 'Hit the dance floor! Answer 3 disco word problems for bonus time and coins.', make: [
+      () => { const n = R(3, 9), k = R(3, 9); return [`${n} raccoons are dancing. Each raccoon spins around ${k} times. How many spins is that in all?`, n * k]; },
+      () => { const s = R(4, 9), m = R(3, 6); return [`The DJ plays ${s} songs. Each song is ${m} minutes long. How many minutes of music is that?`, s * m]; },
+      () => { const g = R(3, 9), k = R(3, 9); return [`${g * k} dancers make ${g} equal dance groups. How many dancers are in each group?`, k]; },
+      () => { const r = R(4, 9), c = R(4, 9), o = R(2, 9); return [`The light-up floor has ${r} rows of ${c} tiles. ${o} tiles are broken. How many tiles still light up?`, r * c - o]; },
+      () => { const p = R(3, 9), n = R(2, 6), w = N(), M = (Math.ceil(p * n / 10) + R(0, 2)) * 10; return [`Disco tickets cost ${p} coins each. ${w} buys ${n} tickets and pays with ${M} coins. How much change does ${w} get?`, M - p * n]; },
+      () => { const b = R(4, 9), k = R(2, 5), x = R(2, 9); return [`${b} bags of confetti each hold ${k * 10} pieces. ${x * 10} pieces get stuck in the disco ball. How many pieces fall on the dance floor?`, b * k * 10 - x * 10]; } ] },
+    box: { head: '📦 Giant Box challenge!', intro: 'What’s in the giant box? Answer 3 box word problems for bonus time and coins.', make: [
+      () => { const r = R(3, 9), c = R(3, 9); return [`Inside the giant box there are ${r} rows of toy blocks with ${c} blocks in each row. How many blocks are there?`, r * c]; },
+      () => { const k = R(3, 9), m = R(3, 9); return [`${k * m} packing peanuts are shared equally into ${k} bags. How many peanuts go in each bag?`, m]; },
+      () => { const a = R(3, 12), b = R(3, 12); return [`The bottom of a box is a rectangle ${a} m long and ${b} m wide. What is its area in square metres?`, a * b]; },
+      () => { const a = R(4, 15), b = R(3, 12); return [`One side of the giant box is a rectangle ${a} m long and ${b} m tall. What is the perimeter of that side in metres?`, 2 * (a + b)]; },
+      () => { const n = R(3, 8), k = R(3, 9), g = R(2, 9); return [`${n} kids each bring ${k} toys to put in the box. ${g} toys don’t fit. How many toys go in the box?`, n * k - g]; },
+      () => { const s = R(2, 4), k = R(3, 9), m = R(2, 9); return [`A small box holds ${k} balls. The giant box holds as many balls as ${s * m} small boxes. How many balls fit in the giant box?`, s * m * k]; } ] }
+  };
+  const done = {}; let wp = null, near = null;
+  function wpStart(room) {
+    const T = WP[room.theme]; if (!T || over) return;
+    window.__paused = true; near = room;
+    $('miWhead').textContent = (room.theme === 'disco' && room.name ? '🪩 ' + room.name + ' challenge!' : T.head);
+    $('miWtext').textContent = T.intro; $('miWstars').textContent = '☆☆☆';
+    $('miW').classList.add('show');
+  }
+  $('miWno').addEventListener('click', () => { $('miW').classList.remove('show'); window.__paused = false; last = performance.now(); near.skip = 1; });
+  $('miWgo').addEventListener('click', () => {
+    if (wp === 'end') { wp = null; $('miW').classList.remove('show'); $('miWgo').textContent = "Let's go! 🚀"; $('miWno').style.display = ''; window.__paused = false; last = performance.now(); return; }
+    if (wp) return;
+    $('miW').classList.remove('show'); const T = WP[near.theme]; done[near.id] = 1;
+    const order = T.make.map((f, i) => i).sort(() => Math.random() - .5).slice(0, WP_N);
+    wp = { room: near, qs: order.map(i => T.make[i]()), i: 0, right: 0 }; wpAsk();
+  });
+  function wpAsk() {
+    const [text, answer] = wp.qs[wp.i];
+    current = { q: { text, answer, skill: 'word' }, wp: 1, done: () => {}, val: '', t0: performance.now(), timer: 0 };
+    $('miQhead').textContent = `${WP[wp.room.theme].head.split(' ')[0]} Word problem ${wp.i + 1} of ${WP_N}`;
+    $('miQtext').textContent = text; $('miQtext').classList.add('word'); $('miQbar').parentNode.classList.add('hide');
+    $('miAns').textContent = ''; $('miFb').textContent = ''; $('miFb').className = 'miFb';
+    $('miQ').classList.add('show');
+  }
+  function wpAnswered(c, ok) {
+    wpLog.push({ place: wp.room.name || wp.room.theme, text: c.q.text, answer: c.q.answer, given: c.val === '' ? null : Number(c.val), ok });
+    const fb = $('miFb');
+    if (ok) { wp.right++; left += WP_SECS; wpCoins += WP_COINS; fb.textContent = `✅ Yes! +${WP_SECS} seconds · +${WP_COINS} coins`; fb.className = 'miFb good'; }
+    else { fb.textContent = `❌ Not quite! The answer was ${fmt(c.q.answer)}.`; fb.className = 'miFb bad'; }
+    saveResult();
+    setTimeout(() => {
+      wp.i++;
+      if (wp.i < WP_N && !over) return wpAsk();
+      $('miQ').classList.remove('show'); $('miQtext').classList.remove('word'); $('miQbar').parentNode.classList.remove('hide'); current = null;
+      const perfect = wp.right === WP_N; if (perfect) { left += WP_SECS; wpCoins += WP_PERFECT; }
+      $('miWhead').textContent = perfect ? '🏆 Perfect challenge!' : '⭐ Challenge done!';
+      $('miWtext').textContent = `You got ${wp.right} of ${WP_N} right` + (perfect ? ` – bonus +${WP_SECS} seconds and +${WP_PERFECT} coins!` : '. Find another ⭐ place on the map to try again!');
+      $('miWstars').textContent = '★'.repeat(wp.right) + '☆'.repeat(WP_N - wp.right);
+      $('miWgo').textContent = 'Keep flying! 🐦'; $('miWno').style.display = 'none'; $('miW').classList.add('show'); wp = 'end';
+      saveResult();
+    }, ok ? 1100 : 2400);
+  }
+  // watch for the pigeon (or Pigeon Person) going inside a special place
+  (function watch() {
+    const G = window.__game, rooms = window.__ROOMS || [];
+    if (WP_ON && G && G.P && !over && !window.__paused && document.body.classList.contains('playing')) {
+      const P = G.P;
+      rooms.forEach((r, i) => { r.id = i; if (!r.theme || done[i]) return;
+        const inside = P.x > r.x0 + 1 && P.x < r.x1 - 1 && P.z > r.z0 + 1 && P.z < r.z1 - 1 && P.y < r.H;
+        if (!inside) { r.skip = 0; return; } if (!r.skip) wpStart(r); });
+    }
+    requestAnimationFrame(watch);
+  })();
   function press(k) {
     const c = current; if (!c || c.answered) return;
     if (k === 'ok') { if (c.val !== '') answer(false); return; }

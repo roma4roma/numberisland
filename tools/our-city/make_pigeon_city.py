@@ -610,7 +610,7 @@ for(const b of ie.buildings){const P=b[4];const c=b[6];i.beginPath();for(let n=0
 // the sheet grid with names (shown on the big map, and the sheet you're on under the small map)
 window.__sheetAt=(x,z)=>{const c=Math.floor(x/200),r=Math.floor(z/140),R=ie.nature?[-1,3]:[0,2];if(c<R[0]||c>R[1]||r<R[0]||r>R[1])return null;
 if(r===-1)return'N'+(c+2);if(r===3)return'S'+(c+2);if(c===-1)return'W'+(r+1);if(c===3)return'E'+(r+1);return'ABC'[r]+(c+1)};
-window.__mapGrid=(e,l,k)=>{const R=ie.nature?[-1,3]:[0,2];e.save();e.lineWidth=2*k;e.strokeStyle='rgba(20,30,45,.55)';e.setLineDash([8*k,6*k]);
+window.__mapGrid=(e,l,k)=>{for(const r of window.__ROOMS||[]){if(!r.theme)continue;const[a,b]=l((r.x0+r.x1)/2,(r.z0+r.z1)/2);e.save();e.font=`${Math.round(22*k)}px sans-serif`;e.textAlign='center';e.textBaseline='middle';e.shadowColor='rgba(0,0,0,.5)';e.shadowBlur=4*k;e.fillText('⭐',a,b);e.restore()}const R=ie.nature?[-1,3]:[0,2];e.save();e.lineWidth=2*k;e.strokeStyle='rgba(20,30,45,.55)';e.setLineDash([8*k,6*k]);
 for(let c=R[0];c<=R[1]+1;c++){const[a,b]=l(c*200,R[0]*140),[a2,b2]=l(c*200,(R[1]+1)*140);e.beginPath();e.moveTo(a,b);e.lineTo(a2,b2);e.stroke()}
 for(let r=R[0];r<=R[1]+1;r++){const[a,b]=l(R[0]*200,r*140),[a2,b2]=l((R[1]+1)*200,r*140);e.beginPath();e.moveTo(a,b);e.lineTo(a2,b2);e.stroke()}e.setLineDash([]);
 const fs=Math.max(11,Math.min(22,(l(200,0)[0]-l(0,0)[0])/5));e.font=`900 ${fs}px Arial Black, Arial, sans-serif`;e.textAlign='left';e.textBaseline='top';
@@ -1027,7 +1027,7 @@ for(const[a,b,c,dd]of[[w+.1,.25,.12,0],[.12,.25,d+.1,1]])for(const s of[-1,1]){c
 {const nc=document.createElement('canvas');nc.width=512;nc.height=128;const q=nc.getContext('2d');q.fillStyle='#1a0d2e';q.fillRect(0,0,512,128);q.strokeStyle='#ff3b8d';q.lineWidth=8;q.strokeRect(6,6,500,116);q.font='900 72px Arial Black, Arial';q.textAlign='center';q.textBaseline='middle';q.shadowColor='#3bd1ff';q.shadowBlur=18;q.fillStyle='#ffe9ff';const DN=(NM||'Bird Disco').toUpperCase();q.font=`900 ${Math.min(72,Math.floor(900/DN.length))}px Arial Black, Arial`;q.fillText(DN,256,68);
 const ntx=new Pe(nc);ntx.colorSpace=me;const sg=new T.Mesh(new Hn(9,2.25),new Be({map:ntx}));const fcx=fx?(fs>0?X1:X0)+fs*.06:cx,fcz=fx?cz:(fs>0?Z1:Z0)+fs*.06;sg.position.set(fcx,DH+1.6,fcz);sg.rotation.y=Math.atan2(fx?fs:0,fx?0:fs);g.add(sg)}
 g.position.set(0,0,0);$t.add(g);
-window.__ROOMS=window.__ROOMS||[];const fc=fx?cz:cx;window.__ROOMS.push({x0:X0,z0:Z0,x1:X1,z1:Z1,H,dh:DH,side:fx?(fs>0?'x1':'x0'):(fs>0?'z1':'z0'),a0:fc-DW/2+.4,a1:fc+DW/2-.4});
+window.__ROOMS=window.__ROOMS||[];const fc=fx?cz:cx;window.__ROOMS.push({x0:X0,z0:Z0,x1:X1,z1:Z1,H,dh:DH,side:fx?(fs>0?'x1':'x0'):(fs>0?'z1':'z0'),a0:fc-DW/2+.4,a1:fc+DW/2-.4,theme:'disco',name:NM||'Bird Disco'});
 // dance floor: tiles that change colour
 const TS=1.6,nX=Math.floor((w-2*T0)/TS),nZ=Math.floor((d-2*T0)/TS),ox=cx-nX*TS/2+TS/2,oz=cz-nZ*TS/2+TS/2,tiles=new on(new T.Box(TS-.08,.12,TS-.08),new Be({color:16777215}),nX*nZ),Q=new ee;
 for(let i=0;i<nX;i++)for(let j=0;j<nZ;j++){Q.makeTranslation(ox+i*TS,.08,oz+j*TS);tiles.setMatrixAt(j*nX+i,Q)}$t.add(tiles);
@@ -1067,7 +1067,7 @@ const bt=new Pe(bc);bt.colorSpace=me;bt.wrapS=bt.wrapT=1000;bt.repeat.set(w/4,d/
 const NP=500,pe=new on(new T.Box(.5,.22,.25),new T.Mat({color:16777215}),NP),Q=new ee,O=new T.Group;for(let i=0;i<NP;i++){O.position.set(x+1+Math.random()*(w-2),.2+Math.random()*.25,z+1+Math.random()*(d-2));O.rotation.set(Math.random()*3,Math.random()*3,0);O.updateMatrix();pe.setMatrixAt(i,O.matrix);pe.setColorAt(i,new Pt(Math.random()<.7?'#fff8e7':'#ffe3a8'))}g.add(pe);
 const bb=new T.Group();bb.position.set(cx+w*.2,2.2,cz-d*.15);g.add(bb);['#e8282d','#ffffff','#2f6fdf','#ffd23c','#ffffff','#2ec46b'].forEach((col,i)=>{const m=new T.Mesh(new T.Sph(2.2,16,12,i*Math.PI/3,Math.PI/3),mat(col));bb.add(m)});
 [['#e8282d',-.25,-.2],['#2f6fdf',-.3,.1],['#ffd23c',-.2,.25]].forEach(([col,a,bq],i)=>{const k=box(2.6,2.6,2.6,col,cx+w*a,1.3+(i===2?2.6:0),cz+d*bq,g);k.rotation.y=i*.4});
-$t.add(g);window.__ROOMS=window.__ROOMS||[];const fc=fx?cz:cx;window.__ROOMS.push({x0:X0,z0:Z0,x1:X1,z1:Z1,H,dh:DH,open:1,side:fx?(fs>0?'x1':'x0'):(fs>0?'z1':'z0'),a0:fc-DW/2+.4,a1:fc+DW/2-.4})}
+$t.add(g);window.__ROOMS=window.__ROOMS||[];const fc=fx?cz:cx;window.__ROOMS.push({x0:X0,z0:Z0,x1:X1,z1:Z1,H,dh:DH,open:1,theme:'box',name:'Giant Box',side:fx?(fs>0?'x1':'x0'):(fs>0?'z1':'z0'),a0:fc-DW/2+.4,a1:fc+DW/2-.4})}
 // factory chimneys with smoke
 function factoryTop(x,z,w,d,h){const pts=[[.25,.3],[.45,.3],[.7,.65]],puffs=[];for(const[a,b]of pts){const px=x+w*a,pz=z+d*b,CH=9;const ch=new T.Mesh(new ce(.9,1.2,CH,12),mat('#b5483a'));ch.position.set(px,h+CH/2,pz);$t.add(ch);
 for(const yy of[2,6]){const r=new T.Mesh(new ce(1.02,1.02,.6,12),mat('#f4f4f4'));r.position.set(px,h+yy,pz);$t.add(r)}
@@ -1151,7 +1151,7 @@ stringLights(G,[[-Wf/2+.4,R+3,-PD-.4],[Wf/2-.4,R+3,-PD-.4],[Wf/2-.4,R+3,-Dp+.4],
 // collision: a room (the cafe) with solid floors above it and the rooftop on top
 const wc=(u,v)=>{const c=Math.cos(G.rotation.y),s=Math.sin(G.rotation.y);return[G.position.x+u*c+v*s,G.position.z-u*s+v*c]};const A=wc(-Wf/2,-PD),Bq=wc(Wf/2,-Dp);
 const X0=Math.min(A[0],Bq[0]),X1=Math.max(A[0],Bq[0]),Z0=Math.min(A[1],Bq[1]),Z1=Math.max(A[1],Bq[1]),side=fx?(fs>0?'x1':'x0'):(fs>0?'z1':'z0'),fc=fx?cz:cx;
-window.__ROOMS=window.__ROOMS||[];window.__ROOMS.push({x0:X0,z0:Z0,x1:X1,z1:Z1,H,top:TOP+.25,dh:H-.7,side,a0:fc-DW/2+.3,a1:fc+DW/2-.3})}
+window.__ROOMS=window.__ROOMS||[];window.__ROOMS.push({x0:X0,z0:Z0,x1:X1,z1:Z1,H,top:TOP+.25,dh:H-.7,theme:'cafe',name:'Romy Café',side,a0:fc-DW/2+.3,a1:fc+DW/2-.3})}
 // a table with a striped umbrella and two people having a drink
 function umbrellaSet(par,u,y,v,col){box(1.1,.08,1.1,'#f4f4f4',u,y+.8,v,par);box(.12,.8,.12,'#333',u,y+.4,v,par);const pole=new T.Mesh(new ce(.05,.05,2.8,6),mat('#ddd'));pole.position.set(u,y+1.4,v);par.add(pole);
 const um=new T.Mesh(new Ho(1.8,.7,8),mat(col));um.position.set(u,y+2.9,v);par.add(um);const um2=new T.Mesh(new Ho(1.82,.69,8,1,!0,0,Math.PI/4),mat('#ffffff'));um2.position.set(u,y+2.9,v);par.add(um2);

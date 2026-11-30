@@ -162,6 +162,21 @@ js = r"""
   const WP_ON = ticket.wp !== false, WP_N = 3, WP_SECS = 15, WP_COINS = 15, WP_PERFECT = 10;
   const NAMES = ['Mina', 'Jun', 'Leo', 'Ava', 'Sam', 'Yuna', 'Max', 'Ella', 'Noah', 'Zoe', 'Ben', 'Hana', 'Theo', 'Mia'];
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), N = () => NAMES[R(0, NAMES.length - 1)];
+  const WINTER_WP = [
+    () => { const s = R(3, 9), b = R(2, 4); return [`The kids build ${s} snowmen. Each snowman needs ${b + 1} snowballs. How many snowballs do they roll?`, s * (b + 1)]; },
+    () => { const p = R(2, 6), n = R(3, 9), w = N(); return [`Fish bread costs ${p} coins each. ${w} buys ${n} fish bread for the family. How many coins is that?`, p * n]; },
+    () => { const k = R(3, 8), m = R(3, 9); return [`${k * m} snowballs are shared equally between ${k} teams for a snowball fight. How many snowballs does each team get?`, m]; },
+    () => { const g = R(3, 8), m = R(4, 9), w = N(); return [`Hand warmers come in packs of ${g}. ${w} needs ${g * m} hand warmers for the class ski trip. How many packs does ${w} buy?`, m]; },
+    () => { const m = R(2, 5), c = R(4, 9); return [`Each mug of hot chocolate gets ${m} marshmallows. How many marshmallows for ${c} mugs?`, m * c]; },
+    () => { const s = R(3, 8), k = R(10, 30); return [`${s} skaters go around the frozen pond ${k} times each. How many laps is that altogether?`, s * k]; } ];
+  const XMAS_WP = [
+    () => { const r = R(3, 8), p = R(3, 9); return [`Santa has ${r} rows of presents with ${p} presents in each row. How many presents is that?`, r * p]; },
+    () => { const k = R(4, 9); return [`Santa's sleigh has 9 reindeer with 4 legs each, and ${k} elves with 2 legs each. How many legs is that altogether?`, 36 + 2 * k]; },
+    () => { const k = R(3, 8), m = R(3, 9); return [`${k * m} candy canes are shared equally between ${k} stockings. How many candy canes go in each stocking?`, m]; },
+    () => { const b = R(4, 9), o = R(5, 9), x = R(2, 9); return [`The giant Christmas tree has ${b} branches with ${o} ornaments on each. ${x} ornaments fall off. How many are still on the tree?`, b * o - x]; },
+    () => { const p = R(3, 9), n = R(2, 6), w = N(), M = (Math.ceil(p * n / 10) + 1) * 10; return [`${w} buys ${n} presents that cost ${p} coins each and pays with ${M} coins. How much change does ${w} get?`, M - p * n]; },
+    () => { const d = R(3, 9); return [`Christmas is in ${d} weeks. How many days is that?`, 7 * d]; } ];
+  const SEASON_WP = { winter: WINTER_WP, christmas: XMAS_WP };
   const WP = {
     cafe: { head: '☕ Romy Café challenge!', intro: 'Help at the café! Answer 3 café word problems for bonus time and coins.', make: [
       () => { const a = R(3, 9), n = R(3, 9), w = N(); return [`Lattes cost ${a} coins each. ${w} buys ${n} lattes for friends. How many coins does ${w} pay?`, a * n]; },
@@ -234,7 +249,10 @@ js = r"""
     if (wp) return;
     $('miW').classList.remove('show'); const T = WP[near.theme]; done[near.id] = 1;
     const order = T.make.map((f, i) => i).sort(() => Math.random() - .5).slice(0, WP_N);
-    wp = { room: near, qs: order.map(i => T.make[i]()), i: 0, right: 0 }; wpAsk();
+    const qs = order.map(i => T.make[i]());
+    const SEA = String(ticket.season || '').toLowerCase(), SW = SEASON_WP[SEA];
+    if (SW) qs[R(0, qs.length - 1)] = SW[R(0, SW.length - 1)]();   // one seasonal problem in each challenge
+    wp = { room: near, qs, i: 0, right: 0 }; wpAsk();
   });
   function wpAsk() {
     const [text, answer] = wp.qs[wp.i];

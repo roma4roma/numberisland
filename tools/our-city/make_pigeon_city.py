@@ -8,6 +8,7 @@ usage: python3 make_pigeon_city.py ORIGINAL.html city.json OUT.html
 import json, math, sys, random
 
 src, city_path, out = sys.argv[1:4]
+FORCE_SEASON = (sys.argv[4] if len(sys.argv) > 4 else '').lower()   # 'winter' / 'christmas' for preview builds
 SNACK_SPACING = 30   # metres between snacks in the Math Island version (the original Banpo build used 80)
 s = open(src, encoding='utf-8').read()
 C = json.load(open(city_path))
@@ -1644,6 +1645,68 @@ for(const[k,x,z,w,d,c]of ie.deco||[])k==='stadium'&&stadiumGame(x,z,w,d,c);
 for(const[k,x,z,w,d]of ie.deco||[])k==='coaster'&&coasterRide(x,z,w,d);
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='disco'&&disco(x,z,w,d,c,f[0],f[1],f[2],n);
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='romycafe'&&romyCafe(x,z,w,d,f[0],f[1],f[2]);
+// ---- Seasons: snow, frozen ponds, snowmen, snowball fights; at Christmas also a giant tree, Santa's sleigh and twinkling lights
+function seasonDecor(){window.__scene=$t;const SEA=window.__SEASON;if(!SEA)return;const XM=SEA==='christmas';
+const inP=(P,x,z)=>{let c=!1;for(let a=0,b=P.length-2;a<P.length;b=a,a+=2){const xa=P[a],za=P[a+1],xb=P[b],zb=P[b+1];za>z!=zb>z&&x<(xb-xa)*(z-za)/(zb-za)+xa&&(c=!c)}return c};
+const polyArea=P=>{let s=0;for(let a=0,b=P.length-2;a<P.length;b=a,a+=2)s+=(P[b]-P[a])*(P[b+1]+P[a+1]);return Math.abs(s/2)};
+const shape=P=>{const s=new T.Shape;s.moveTo(P[0],P[1]);for(let i=2;i<P.length;i+=2)s.lineTo(P[i],P[i+1]);s.closePath();return s};
+const slab=(P,y,th,col,op)=>{const g=new T.Ext(shape(P),{depth:th,bevelEnabled:!1});const m=new T.Mesh(g,op?new Be({color:col,transparent:!0,opacity:op}):mat(col));m.rotation.x=Math.PI/2;m.position.y=y+th;$t.add(m);return m};
+// lawns, parks and fields: snowy; trees: frosted
+const FM=new Map,WH=new Pt('#ffffff'),frost=(m,k)=>{if(!FM.has(m)){const n=m.clone();n.color.lerp(WH,k);FM.set(m,n)}return FM.get(m)};
+$t.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.material.map)return;const m=o.material,c=m.color;if(!c)return;const gm=o.geometry;gm.boundingBox||gm.computeBoundingBox();const bx=gm.boundingBox;
+ if(m.vertexColors&&gm.attributes.color&&bx.max.y-bx.min.y<12){const C=gm.attributes.color,a=C.array;for(let i=0;i<C.count;i++){const r=a[i*3],g=a[i*3+1],b=a[i*3+2];if(g>r+.04&&g>b+.04){a[i*3]=r+(1-r)*.85;a[i*3+1]=g+(1-g)*.85;a[i*3+2]=b+(1-b)*.85}}C.needsUpdate=!0;return}
+ if(o.isInstancedMesh&&o.instanceColor){const k=new Pt;let ch=0;for(let i=0;i<o.count;i++){o.getColorAt(i,k);if(k.g>k.r+.03&&k.g>k.b+.03||k.r>k.b+.15&&k.g>k.b+.1){k.lerp(WH,.45);o.setColorAt(i,k);ch=1}}ch&&(o.instanceColor.needsUpdate=!0);return}
+ const gd=c.g>c.r+.06&&c.g>c.b+.06;if(!gd)return;
+ if(o.isInstancedMesh){o.material=frost(m,.5);if(o.instanceColor){const k=new Pt;for(let i=0;i<o.count;i++){o.getColorAt(i,k);k.lerp(WH,.45);o.setColorAt(i,k)}o.instanceColor.needsUpdate=!0}return}
+ const ty=gm.type||'';if(bx.max.y-bx.min.y<.8&&(bx.max.x-bx.min.x)*(bx.max.z-bx.min.z)>4)o.material=frost(m,.85);else if(/Icosa|Dodeca|Sphere|Cone|Octa/.test(ty))o.material=frost(m,.45)});
+// snow on flat roofs
+for(const b of ie.buildings){if(b[8])continue;const P=b[4];if(!P||P.length<6)continue;try{slab(P,b[0]+.02,.35,'#f7fafc')}catch(e){}}
+// frozen ponds (the river and the big lake keep flowing) with skaters
+const ICE=[];for(const[t,P]of ie.areas){if(t!==1||polyArea(P)>9000)continue;ICE.push(P);slab(P,.02,.12,'#cfe8f6',.96)}
+window.__isIce=(x,z)=>ICE.some(P=>inP(P,x,z));
+const SK=[];ICE.slice(0,8).forEach((P,k)=>{let cx=0,cz=0;for(let i=0;i<P.length;i+=2){cx+=P[i];cz+=P[i+1]}cx/=P.length/2;cz/=P.length/2;let r=1e9;for(let i=0;i<P.length;i+=2)r=Math.min(r,Math.hypot(P[i]-cx,P[i+1]-cz));r=Math.max(2,r*.55);
+for(let j=0;j<2;j++){const p=person(['#e8282d','#2f6fdf','#ffd23c','#7fd38a'][(k+j)%4]);p.arms.forEach(a=>a.rotation.z=.6);SK.push({p,cx,cz,r:r*(j?.6:1),o:j*Math.PI+k,dir:j?-1:1})}});
+// snowmen in the parks
+const parks=ie.areas.filter(([t,P])=>t===0&&polyArea(P)>350).slice(0,40);
+const snowman=(x,z,s)=>{const g=new T.Group(),W=mat('#ffffff');[[1,1],[.75,2.5],[.52,3.6]].forEach(([r,y])=>{const b=new T.Mesh(new T.Sph(r,14,10),W);b.position.y=y;g.add(b)});
+for(const k of[-1,1]){const e=new T.Mesh(new T.Sph(.07,6,4),mat('#111'));e.position.set(k*.18,3.72,.45);g.add(e);const a=new T.Mesh(new ce(.04,.04,1.3,4),mat('#6b4a2e'));a.position.set(k*1.2,2.75,0);a.rotation.z=k*1.1;g.add(a)}
+const n=new T.Mesh(new Ho(.09,.45,8),mat('#ff8a24'));n.rotation.x=Math.PI/2;n.position.set(0,3.6,.7);g.add(n);for(let i=0;i<3;i++){const bt=new T.Mesh(new T.Sph(.07,6,4),mat('#111'));bt.position.set(0,2.2+i*.35,.73);g.add(bt)}
+const sc=new T.Mesh(new Vo(.5,.13,6,16),mat('#e8282d'));sc.rotation.x=Math.PI/2;sc.position.y=3.1;g.add(sc);
+if(XM){const h=new T.Mesh(new Ho(.5,1,12),mat('#e8282d'));h.position.y=4.4;h.rotation.z=-.25;g.add(h);const pm=new T.Mesh(new T.Sph(.14,8,6),mat('#ffffff'));pm.position.set(.25,4.9,0);g.add(pm);const rim=new T.Mesh(new Vo(.48,.1,6,16),mat('#ffffff'));rim.rotation.x=Math.PI/2;rim.position.y=3.95;g.add(rim)}
+else{const h=new T.Mesh(new ce(.35,.35,.6,12),mat('#1d1f24'));h.position.y=4.25;g.add(h);const br=new T.Mesh(new ce(.55,.55,.06,14),mat('#1d1f24'));br.position.y=3.97;g.add(br)}
+g.position.set(x,ks(x,z),z);g.rotation.y=Math.random()*6;g.scale.setScalar(s);$t.add(g)};
+const fights=[];parks.forEach(([t,P],k)=>{let cx=0,cz=0;for(let i=0;i<P.length;i+=2){cx+=P[i];cz+=P[i+1]}cx/=P.length/2;cz/=P.length/2;if(!inP(P,cx,cz))return;snowman(cx,cz,.8+Math.random()*.4);
+if(k%4===1&&fights.length<8){const a=person('#2f6fdf'),b=person('#e8282d');a.g.position.set(cx-5,.13,cz+3);b.g.position.set(cx+5,.13,cz+3);a.g.rotation.y=Math.PI/2;b.g.rotation.y=-Math.PI/2;const ball=new T.Mesh(new T.Sph(.18,8,6),mat('#ffffff'));$t.add(ball);fights.push({a,b,ball,ax:cx-5,bx:cx+5,z:cz+3,o:k})}});
+// falling snow around the camera
+const NS=1400,snow=new on(new Hn(.16,.16),new Be({color:16777215,side:2,transparent:!0,opacity:.9}),NS),SP=[];for(let i=0;i<NS;i++)SP.push([Math.random()*140-70,Math.random()*70,Math.random()*140-70,.8+Math.random()*1.2,Math.random()*6]);snow.frustumCulled=!1;$t.add(snow);
+const O=new T.Group;let t=0;
+// Christmas: giant tree in the middle, Santa's sleigh, twinkling roof lights
+let tw=null,bulbs=null,sleigh=null,rein=[];if(XM){
+ let cx=340,cz=250,best=0;for(const[t,P]of ie.areas){if(t!==0)continue;const A=polyArea(P);if(A<500)continue;let x=0,z=0;for(let i=0;i<P.length;i+=2){x+=P[i];z+=P[i+1]}x/=P.length/2;z/=P.length/2;if(!inP(P,x,z)||Math.abs(ks(x,z)-He(x,z))>.3)continue;let r=1e9;for(let i=0;i<P.length;i+=2)r=Math.min(r,Math.hypot(P[i]-x,P[i+1]-z));if(r<9)continue;const sc=Math.min(A,6000)/(1+Math.hypot(x-300,z-200)/250);sc>best&&(best=sc,cx=x,cz=z)}window.__xmasTree=[cx,cz];
+ const tree=new T.Group();tree.position.set(cx,ks(cx,cz),cz);$t.add(tree);const tr=new T.Mesh(new ce(.9,1.1,4,10),mat('#6b4a2e'));tr.position.y=2;tree.add(tr);
+ const L=[[7.5,6,4],[6.2,5.5,8],[4.8,5,11.5],[3.4,4.5,14.6],[2,4,17.4]];for(const[r,h,y]of L){const c=new T.Mesh(new Ho(r,h,16),mat('#1f6b3a'));c.position.y=y;tree.add(c);const sn=new T.Mesh(new Ho(r*.55,h*.35,16),mat('#f4f8fa'));sn.position.y=y+h*.33;tree.add(sn)}
+ const st=new T.Shape;for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?.6:1.4;i?st.lineTo(Math.cos(a)*r,Math.sin(a)*r):st.moveTo(Math.cos(a)*r,Math.sin(a)*r)}const sg=new T.Mesh(new T.Ext(st,{depth:.3,bevelEnabled:!1}),new Be({color:16766720}));sg.position.set(0,21.2,-.15);sg.rotation.z=Math.PI;tree.add(sg);
+ const OC=['#e8282d','#ffd23c','#2f6fdf','#ff7ac8','#7fd38a','#ffffff'];for(let i=0;i<70;i++){const k=Math.random(),y=3+k*15,r=(1-k)*7+.4,a=Math.random()*7,o=new T.Mesh(new T.Sph(.35,8,6),mat(OC[i%6]));o.position.set(Math.cos(a)*r*.82,y,Math.sin(a)*r*.82);tree.add(o)}
+ const NB=160;tw=new on(new T.Sph(.16,6,4),new Be({color:16777215}),NB);for(let i=0;i<NB;i++){const k=i/NB,y=3+k*15,r=(1-k)*7+.3,a=k*40;O.position.set(cx+Math.cos(a)*r*.86,ks(cx,cz)+y,cz+Math.sin(a)*r*.86);O.updateMatrix();tw.setMatrixAt(i,O.matrix);tw.setColorAt(i,new Pt(OC[i%5]))}$t.add(tw);
+ for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=4+Math.random()*2.5,s=.8+Math.random()*.8,px=cx+Math.cos(a)*r,pz=cz+Math.sin(a)*r;box(s,s,s,OC[i%5],px,s/2+.1,pz);box(s+.04,s+.04,.16,'#ffd23c',px,s/2+.1,pz);box(.16,s+.04,s+.04,'#ffd23c',px,s/2+.1,pz)}
+ // lights along the edges of flat roofs
+ const pts=[];for(const b of ie.buildings){if(b[8])continue;const P=b[4];if(!P)continue;for(let i=0;i<P.length;i+=2){const j=(i+2)%P.length,L=Math.hypot(P[j]-P[i],P[j+1]-P[i+1]),n=Math.floor(L/1.8);for(let k=0;k<n;k++){pts.push([P[i]+(P[j]-P[i])*k/n,b[0]+.55,P[i+1]+(P[j+1]-P[i+1])*k/n])}}if(pts.length>9000)break}
+ bulbs=new on(new T.Sph(.1,5,3),new Be({color:16777215}),pts.length);pts.forEach(([a,b2,c],i)=>{O.position.set(a,b2,c);O.updateMatrix();bulbs.setMatrixAt(i,O.matrix);bulbs.setColorAt(i,new Pt(OC[i%5]))});$t.add(bulbs);
+ // Santa and his reindeer, flying in a big circle over RomaCity
+ sleigh=new T.Group();$t.add(sleigh);window.__sleigh=sleigh;const SL=new T.Group();sleigh.add(SL);box(2.2,1.2,3.4,'#c8282d',0,1,0,SL);box(2.3,.25,3.6,'#ffd23c',0,1.62,0,SL);for(const k of[-1,1]){box(.15,.15,4.4,'#ffd23c',k*1,.15,.2,SL);box(.15,.7,.15,'#ffd23c',k*1,.5,-1.2,SL);box(.15,.7,.15,'#ffd23c',k*1,.5,1.2,SL)}
+ const sack=new T.Mesh(new T.Sph(1,10,8),mat('#8a5a3a'));sack.position.set(0,2.3,-1.1);SL.add(sack);const santa=person('#c8282d');SL.add(santa.g);santa.g.position.set(0,1.2,.6);santa.g.scale.setScalar(1.3);
+ const bd=new T.Mesh(new T.Sph(.32,10,8),mat('#ffffff'));bd.position.set(0,2.45,.85);bd.scale.set(1,1.1,.7);SL.add(bd);const hat=new T.Mesh(new Ho(.32,.7,10),mat('#c8282d'));hat.position.set(0,3.25,.6);SL.add(hat);const pm=new T.Mesh(new T.Sph(.12,6,4),mat('#ffffff'));pm.position.set(0,3.65,.6);SL.add(pm);
+ for(let i=0;i<4;i++){const D=doggy('#8a5a3a',2.2);sleigh.add(D.g);$t.remove&&0;D.g.position.set((i%2?.9:-.9),.6,4.2+Math.floor(i/2)*2.6);for(const k of[-1,1]){box(.06,.7,.06,'#5a3a24',k*.12,1.15,.55,D.g);box(.3,.05,.05,'#5a3a24',k*.2,1.45,.55,D.g)}if(i>=2&&i%2){const nose=new T.Mesh(new T.Sph(.07,6,4),new Be({color:16711680}));nose.position.set(0,.66,.74);D.g.add(nose)}rein.push(D)}
+ for(let i=0;i<2;i++){const ln=new T.Mesh(new ce(.03,.03,6,4),mat('#5a3a24'));ln.rotation.x=Math.PI/2;ln.position.set(i?.9:-.9,1.2,4);sleigh.add(ln)}
+ sleigh.userData={cx:300,cz:210}}
+LIVE.push(dt=>{t+=dt;const C=window.__game&&window.__game.camera;if(C){for(let i=0;i<NS;i++){const s=SP[i];s[1]-=dt*s[3];if(s[1]<-8)s[1]=60;O.position.set(C.position.x+s[0]+Math.sin(t*.7+s[4])*1.2,C.position.y-20+s[1],C.position.z+s[2]);O.rotation.set(t+s[4],t*.7+s[4],0);O.updateMatrix();snow.setMatrixAt(i,O.matrix)}snow.instanceMatrix.needsUpdate=!0}
+for(const s of SK){const a=t*.5*s.dir+s.o;s.p.g.position.set(s.cx+Math.cos(a)*s.r,.22,s.cz+Math.sin(a)*s.r);s.p.g.rotation.y=-a+(s.dir>0?0:Math.PI);s.p.legs[0].rotation.x=Math.sin(t*3+s.o)*.4;s.p.legs[1].rotation.x=-Math.sin(t*3+s.o)*.4}
+for(const f of fights){const L=1.6,k=((t+f.o)%(2*L))/L,ab=k<1,u=ab?k:k-1,x0=ab?f.ax:f.bx,x1=ab?f.bx:f.ax;f.ball.position.set(x0+(x1-x0)*u,1.6+Math.sin(u*Math.PI)*2.2,f.z);(ab?f.a:f.b).p?0:0;(ab?f.a:f.b).arms[0].rotation.x=u<.2?-2.6+u*10:0}
+if(tw&&Math.floor(t*3)!==Math.floor((t-dt)*3)){const OC=[16727085,16766780,3108831,16743112,8377226];for(let i=0;i<40;i++){const j=Math.floor(Math.random()*tw.count);tw.setColorAt(j,new Pt(OC[Math.floor(Math.random()*5)]))}tw.instanceColor.needsUpdate=!0;
+ for(let i=0;i<Math.min(400,bulbs.count);i++){const j=Math.floor(Math.random()*bulbs.count);bulbs.setColorAt(j,new Pt(Math.random()<.2?3355443:OC[Math.floor(Math.random()*5)]))}bulbs.instanceColor.needsUpdate=!0}
+if(sleigh){const a=t*.06,R=330;sleigh.position.set(300+Math.cos(a)*R,95+Math.sin(t*.8)*4,210+Math.sin(a)*R);sleigh.rotation.y=-a;rein.forEach((D,i)=>D.legs.forEach((l,j)=>l.rotation.x=Math.sin(t*9+i+j*Math.PI/2)*.8))}})}
+seasonDecor();
+
 // word problem spots outside: on the stadium fields, around the farm barn, at the 67 statue, and on the very top of Mt. Pigeon (with a summit flag)
 {const S=window.__WPSPOTS=window.__WPSPOTS||[];for(const[k,x,z,w,d,c,n]of ie.deco||[]){
 if(k==='stadium'){const rot=w>d,hx=rot?30:15,hz=rot?15:30,cx=x+w/2,cz=z+d/2;S.push({theme:c==='soccer'?'soccer':'football',name:n||'',x0:cx-hx,x1:cx+hx,z0:cz-hz,z1:cz+hz,ymax:14})}
@@ -1679,7 +1742,7 @@ function splashSound(){let i=eh();if(!i||vr)return;let t=i.currentTime,n=Math.fl
 for(let k=0;k<5;k++){let s0=t+.08+k*.07+Math.random()*.04,o=i.createOscillator(),gg=i.createGain(),f0=700+Math.random()*900;o.type="sine";o.frequency.setValueAtTime(f0,s0);o.frequency.exponentialRampToValueAtTime(f0*1.9,s0+.06);gg.gain.setValueAtTime(.12,s0);gg.gain.exponentialRampToValueAtTime(.001,s0+.08);o.connect(gg);gg.connect(i.destination);o.start(s0);o.stop(s0+.1)}}
 """
 rep('function d_(){', WET + 'function d_(){')
-rep('F.bank=Vn(F.bank,F.grounded?0:s*.55,5,i)', '(()=>{if(F.grounded){const w=isWet(F.x,F.z);w&&!F.wet&&(xn("\\u{1F4A6} Wet bird! \\u{1F4A6}"),splashSound());F.wet=w}else F.wet=!1})(),F.bank=Vn(F.bank,F.grounded?0:s*.55,5,i)')
+rep('F.bank=Vn(F.bank,F.grounded?0:s*.55,5,i)', '(()=>{if(F.grounded){const w=isWet(F.x,F.z);w&&!F.wet&&(window.__isIce&&window.__isIce(F.x,F.z)?xn("\\u2744\\uFE0F Icy bird! Slippery! \\u2744\\uFE0F"):(xn("\\u{1F4A6} Wet bird! \\u{1F4A6}"),splashSound()));F.wet=w}else F.wet=!1})(),F.bank=Vn(F.bank,F.grounded?0:s*.55,5,i)')
 rep('bi=en.spaceAt;', 'bi=en.spaceAt;{const SB=ie.skybridges||[];if(SB.length){const old=bi;bi=(x,z,y)=>{for(const[x0,z0,x1,z1,lo,hi]of SB)if(x>x0&&x<x1&&z>z0&&z<z1)return y<(lo+hi)/2?{f:He(x,z),c:lo,name:null}:{f:hi,c:1e4,name:null};return old?old(x,z,y):null}}}')
 if NAT:
     rep('{let i=new Ft({color:12245655}),t=(o,a,c,l,f,h)=>{let u=[],p=[];for(let _=0;_<f;_++)for(let m=0;m<l;m++){let d=o+m*c,E=a+_*c;u.push(d,ne(d,E)+h(d,E),E)}',
@@ -1690,6 +1753,9 @@ if(!N)return G.grass;const[lx,lz,rx,rz]=N.lake,b=N.beach;if(((x-lx)/(rx+b))**2+(
 const st=[[6,G.grass],[60,G.hill],[150,G.rock],[230,G.grey],[275,G.grey],[300,G.snow]];for(let k=1;k<st.length;k++)if(y<st[k][0]){const t=(y-st[k-1][0])/(st[k][0]-st[k-1][0]);return st[k-1][1].clone().lerp(st[k][1],t)}return G.snow}
 function d_(){''')
     rep('F.y=Math.min(x,420)', 'F.y=Math.min(x,800)')
+    # winter ground colours (Settings: Pigeon Pigeon: season)
+    rep("G=groundCol.c||(groundCol.c={grass:new Pt('#bad997'),forest:new Pt('#86b86f'),farm:new Pt('#c9b77a'),sand:new Pt('#f0dfa8'),hill:new Pt('#a3bb7c'),rock:new Pt('#a49a7c'),grey:new Pt('#8f8a86'),snow:new Pt('#ffffff')})",
+        "G=groundCol.c||(groundCol.c=window.__SEASON?{grass:new Pt('#eef3f6'),forest:new Pt('#dde8e6'),farm:new Pt('#f0f0ea'),sand:new Pt('#ece6da'),hill:new Pt('#e4ecef'),rock:new Pt('#bfbcb8'),grey:new Pt('#d6dadd'),snow:new Pt('#ffffff')}:{grass:new Pt('#bad997'),forest:new Pt('#86b86f'),farm:new Pt('#c9b77a'),sand:new Pt('#f0dfa8'),hill:new Pt('#a3bb7c'),rock:new Pt('#a49a7c'),grey:new Pt('#8f8a86'),snow:new Pt('#ffffff')})")
     # bridges: roads (and cars) rise over the river so the boat fits underneath
     rep('var Ko=null,Er=[]', 'var BRG=ie.bridges||{},BRS=BRG.spans||[],BRH=(x,z)=>{if(!BRG.h)return 0;const fx=(x-BRG.x0)/BRG.r-.5,fz=(z-BRG.z0)/BRG.r-.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>a<0||b<0||a>=BRG.nx||b>=BRG.nz?0:BRG.h[b*BRG.nx+a];return(g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v};window.__BRS=BRS;window.__BRH=BRH;var Ko=null,Er=[]')
     rep('Ko=y?(P,L)=>Gi(L):null;', 'Ko=y?(P,L)=>Gi(L):BRH;')
@@ -1698,9 +1764,12 @@ function d_(){''')
     rep('m=.2,d=E=>m+ne(E[0],E[1]);', 'm=.2,d=E=>m+ne(E[0],E[1])+(Ko?Ko(E[0],E[1]):0);')
     # a 4th kind of snack: apples
     rep('r_={convenience:0,cafe:1,bakery:2}', 'r_={convenience:0,cafe:1,bakery:2,apple:3}')
+    # snacks: presents at Christmas, warm winter treats in winter
+    rep('let h=[[[s,13636634],', 'let h=window.__SEASON==="christmas"?[[[new Bt(1.2,.9,1.2),13638442],[new Bt(1.24,.92,.2),16766720],[new Bt(.2,.92,1.24),16766720],[new Le(.24,8,6).translate(0,.55,0),16766720]],[[new Bt(1.2,.9,1.2),2985034],[new Bt(1.24,.92,.2),15214637],[new Bt(.2,.92,1.24),15214637],[new Le(.24,8,6).translate(0,.55,0),15214637]],[[new Bt(1.2,.9,1.2),3108831],[new Bt(1.24,.92,.2),16053492],[new Bt(.2,.92,1.24),16053492],[new Le(.24,8,6).translate(0,.55,0),16053492]],[[new Le(.62,14,10),14164010],[new ce(.06,.06,.4,6).translate(0,.68,0),5913652],[new Le(.26,8,6).scale(1.4,.4,.8).translate(.28,.8,0),4891194]]]:window.__SEASON==="winter"?[[[new Le(.9,12,8).scale(1.4,.55,.7),13208122],[new Ho(.5,.7,4).rotateZ(Math.PI/2).translate(1.55,0,0),13208122],[new Le(.12,6,4).translate(-.75,.25,.42),3355443]],[[new ce(.6,.45,1.2,12),16777215],[new ce(.56,.56,.1,12).translate(0,.6,0),7028262],[new Le(.16,8,6).translate(.15,.7,0),16777215],[new Le(.14,8,6).translate(-.18,.68,.1),16777215]],[[new Le(.6,10,8).scale(1.7,.8,.8),8011338],[new Le(.45,10,8).scale(1.2,.6,.6).translate(0,.28,0),15906891]],[[new Le(.62,14,10),14164010],[new ce(.06,.06,.4,6).translate(0,.68,0),5913652],[new Le(.26,8,6).scale(1.4,.4,.8).translate(.28,.8,0),4891194]]]:[[[s,13636634],')
     rep('[[f,14259775]]],u=[0,0,0]', '[[f,14259775]],[[new Le(.62,14,10),14164010],[new ce(.06,.06,.4,6).translate(0,.68,0),5913652],[new Le(.26,8,6).scale(1.4,.4,.8).translate(.28,.8,0),4891194]]],u=[0,0,0,0]')
     rep('for(let g=0;g<3;g++){let _=h[g]', 'for(let g=0;g<4;g++){let _=h[g]')
     rep('["Ramyeon!","Coffee!","Bread!"][b.t]', '["Ramyeon!","Coffee!","Bread!","Apple!"][b.t]', count=max(1, s.count('["Ramyeon!","Coffee!","Bread!"][b.t]')))   # (twice in the Math Island build)
+    rep('["Ramyeon!","Coffee!","Bread!","Apple!"][b.t]', '(window.__SEASON==="christmas"?["\\u{1F381} Present!","\\u{1F381} Present!","\\u{1F381} Present!","Apple!"]:window.__SEASON==="winter"?["Fish bread!","Hot chocolate!","Sweet potato!","Apple!"]:["Ramyeon!","Coffee!","Bread!","Apple!"])[b.t]', count=s.count('["Ramyeon!","Coffee!","Bread!","Apple!"][b.t]'))
     rep('S=ne(h+m,u+d)+E(u+d),y=ne(h-m,u-d)+E(u-d),R=ne(h,u)+E(u);', 'JF=window.__JP||(()=>0),S=ne(h+m,u+d)+E(u+d)+JF(h+m,u+d,f)+BRH(h+m,u+d),y=ne(h-m,u-d)+E(u-d)+JF(h-m,u-d,f)+BRH(h-m,u-d),R=ne(h,u)+E(u)+JF(h,u,f)+BRH(h,u);')   # cars jump the ramps
     rep('r.position.set(0,1.9,-2410),$t.add(r)', 'r.position.set(0,1.9,-2410)')   # no Han River out in the countryside          # high enough to fly over Mt. Pigeon
     rep('t=1800,e=new ce(.18,.25,4,5,1,!0)', 't=6000,e=new ce(.18,.25,4,5,1,!0)')   # a forest needs more trees on screen
@@ -1716,6 +1785,11 @@ rep(BEE, PEE, 2)
 if 'R.z-y[1])<80)' in s: rep('R.z-y[1])<80)', 'R.z-y[1])<SPACING)'.replace('SPACING', str(SNACK_SPACING)))   # Math Island build: spread the snacks out a bit
 # words on the screens
 rep('<title>Banpo Pigeon · Seocho Person</title>', '<title>Pigeon Pigeon</title>')
+SEASON_JS = "<script>window.__SEASON=(()=>{try{const q=new URLSearchParams(location.search).get('season');if(q)return q.toLowerCase();const t=JSON.parse(localStorage.getItem('numberIsland.pigeonTicket')||'null');return t&&t.season?String(t.season).toLowerCase():''}catch(e){return''}})()||'%s';if(!/^(winter|christmas)$/.test(window.__SEASON))window.__SEASON='';</script>" % FORCE_SEASON
+rep('<title>Pigeon Pigeon</title>', '<title>Pigeon Pigeon</title>' + SEASON_JS)
+rep('horizon:{value:new Pt(13229032)},zenith:{value:new Pt(5214166)}', 'horizon:{value:new Pt(window.__SEASON?14541034:13229032)},zenith:{value:new Pt(window.__SEASON?10466246:5214166)}')
+rep('</body>', '<script>window.__SEASON&&document.querySelectorAll(".seaSnk").forEach(e=>e.textContent=window.__SEASON==="christmas"?"Collect 🎁 presents outside the shops. Merry Christmas, RomaCity! 🎄":"Collect warm winter treats outside the shops. Stay cosy! ☃️")</script></body>')
+rep('var cf=new Pt(13229032);', 'var cf=new Pt(window.__SEASON?14412778:13229032);')
 rep('Building the neighbourhood…', 'Building RomaCity…')
 rep('<div class="ko">Sinsa → Gangnam, Seoul</div>', '<div class="ko">RomaCity · designed by our class</div>', 2)
 rep('Take off from the roof of Urban Hive and fly over the real streets of Banpo, Nonhyeon and Gangnam. Collect 🍜 ☕ 🥐 outside real shops.',
@@ -1725,5 +1799,6 @@ rep('Start at Urban Hive and explore the real streets of Banpo, Nonhyeon and Gan
 rep('<div style="margin-top:12px;font-size:11px;color:#6b7785">Map © OpenStreetMap contributors · Places: Kakao Map · Building data: VWorld</div>', '', 2)
 rep('<div id="credit" style="position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(30,40,50,0.7);white-space:nowrap">© OpenStreetMap · Kakao Map · VWorld</div>', '')
 rep('"\\u{1F3E2} Urban Hive (start)"', '"\\u{1F3E2} Start Tower"')
+rep('Collect 🍜 ☕ 🥐 outside the shops.', '<span class="seaSnk">Collect 🍜 ☕ 🥐 outside the shops.</span>', count=max(1, s.count('Collect 🍜 ☕ 🥐 outside the shops.')))
 open(out, 'w', encoding='utf-8').write(s)
 print('ok', len(buildings), 'buildings', len(snacks), 'snacks', len(roads), 'roads', len(areas), 'areas', len(trees), 'trees')

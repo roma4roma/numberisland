@@ -361,7 +361,8 @@ var EXTRA_ROWS = [
   ['Row to Math Island: kinds', '× ÷', 'Type  × ÷  for both,  × only  or  ÷ only.'],
   ['Pigeon Pigeon: starting time', '2 min', 'How much flying time students start with. Examples: 2 min, 90 sec, 3:30.'],
   ['Pigeon Pigeon: time per snack', '5-60', 'Seconds added for each snack answered right: a surprise amount somewhere in this range. Examples: 5-60, 10-30, or 20 (always 20 seconds).'],
-  ['Pigeon Pigeon: word problem places', 'On', 'On = going to special places (Romy Café, the discos, the giant box, both stadium fields, the farm, the 67 statue, the top of Mt. Pigeon) gives 3 word problems for bonus time and coins. Off = no word problems.']
+  ['Pigeon Pigeon: word problem places', 'On', 'On = going to special places (Romy Café, the discos, the giant box, both stadium fields, the farm, the 67 statue, the top of Mt. Pigeon) gives 3 word problems for bonus time and coins. Off = no word problems.'],
+  ['Pigeon Pigeon: season', 'Off', 'Off = normal RomaCity. Winter = snow, frozen ponds, snowmen and winter treats. Christmas = all of winter plus a giant Christmas tree, Santa\'s sleigh, twinkling lights and presents to collect. A few word problems become winter or Christmas ones too.']
 ];
 /* The Settings tab is read by the NAME in column A, not the row number, so rows can be moved,
    and blank rows or notes added, without breaking anything. */
@@ -381,7 +382,7 @@ var SETTING_SECTIONS = [
                      'Boss questions', 'Boss × and ÷: first number', 'Boss × and ÷: second number', 'Boss + and − numbers']],
   ['🏁 Race Day', ['Race Day', 'Race Day results time', 'Race Day prize', 'Race Day questions', 'Race Day × and ÷: first number', 'Race Day × and ÷: second number', 'Race Day + and − numbers']],
   ['🏫 Don\'t Get Caught! (classroom game)', ['Classroom game plays per day', 'Classroom game questions', 'Classroom game seconds per question']],
-  ['🐦 Pigeon Pigeon', ['Pigeon Pigeon: starting time', 'Pigeon Pigeon: time per snack', 'Pigeon Pigeon: word problem places']],
+  ['🐦 Pigeon Pigeon', ['Pigeon Pigeon: starting time', 'Pigeon Pigeon: time per snack', 'Pigeon Pigeon: word problem places', 'Pigeon Pigeon: season']],
   ['🗂️ Sheet upkeep', ['Keep activity for (days)', 'Data version (do not change)']]
 ];
 function settingsMap_(sh) {
@@ -456,7 +457,7 @@ function readSettings_(ss) {
            classPlays: String(v[31]).trim() === '' ? 2 : Math.max(0, Math.round(Number(v[31]) || 0)), classTypes: text_(v[32], 'Mixed'), classSecs: Number(v[33]) || 15,
            boatOn: !/^(off|no|false|0)$/i.test(String(v[34]).trim()), boatQs: Number(v[35]) > 0 ? Math.round(Number(v[35])) : 20,
            boatFacts: text_(v[36], '2-12'), boatTypes: text_(v[37], '× ÷'),
-           pigeonStart: v[38] instanceof Date ? v[38].getHours() + ':' + ('0' + v[38].getMinutes()).slice(-2) : text_(v[38], '2 min'), pigeonBonus: text_(v[39], '5-60'), pigeonWP: text_(v[40], 'On') };
+           pigeonStart: v[38] instanceof Date ? v[38].getHours() + ':' + ('0' + v[38].getMinutes()).slice(-2) : text_(v[38], '2 min'), pigeonBonus: text_(v[39], '5-60'), pigeonWP: text_(v[40], 'On'), pigeonSeason: text_(v[41], 'Off') };
 }
 /** Cell to text. If Sheets turned "2-9" into a date (Feb 9), turn it back into "2-9". */
 function text_(x, dflt) {

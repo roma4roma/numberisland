@@ -1062,7 +1062,7 @@ const TEACHER = 'Mr. Romanek'; // shown around the game
 const CLASS_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxBGj1Bd8BZhVjb7ia4wGrT3oNzbjIii0qxEi4LsmdEy5DE8WNbypQhKGP0hBJaug/exec';
 /* Version check: the published build has its own id, and version.txt on the website holds the newest id.
    When a newer game is online, the hub says so and reloads itself (never in the middle of a game). */
-const BUILD_ID = '202611302038';
+const BUILD_ID = '202612010818';
 let lastVersionCheck = 0, newVersion = null;
 async function checkVersion(force) {
   if (BUILD_ID === 'dev' || newVersion === 'reloading' || !/^https?:/.test(location.protocol)) return;
@@ -4602,7 +4602,7 @@ function pigeonLaunch() {
   const p = P(), qs = [];
   for (let i = 0; i < 80; i++) { const q = classQuestion(); qs.push({ skill: q.skill, text: q.text, answer: q.answer }); }
   const T = pigeonTimes();
-  try { localStorage.setItem('numberIsland.pigeonTicket', JSON.stringify({ pid: p.id, name: p.name, at: Date.now(), qs, startSecs: T.start, bonus: T.bonus, wp: !/^(off|no|0)$/i.test(String((store.settings || {}).pigeonWP || 'On').trim()) })); } catch (e) {}
+  try { localStorage.setItem('numberIsland.pigeonTicket', JSON.stringify({ pid: p.id, name: p.name, at: Date.now(), qs, startSecs: T.start, bonus: T.bonus, wp: !/^(off|no|0)$/i.test(String((store.settings || {}).pigeonWP || 'On').trim()), season: (String((store.settings || {}).pigeonSeason || '').trim().toLowerCase().match(/christmas|winter/) || [''])[0] })); } catch (e) {}
   $('#gameBody').innerHTML = `<div class="picker"><h3>🐦 Taking off…</h3><p class="note">Loading the city. This can take a few seconds.</p></div>`;
   save(); setTimeout(() => { location.href = 'pigeon.html'; }, 300);
 }

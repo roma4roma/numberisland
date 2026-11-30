@@ -5041,6 +5041,15 @@ for(const[k,x,z,w,d,c]of ie.deco||[])k==='stadium'&&stadiumGame(x,z,w,d,c);
 for(const[k,x,z,w,d]of ie.deco||[])k==='coaster'&&coasterRide(x,z,w,d);
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='disco'&&disco(x,z,w,d,c,f[0],f[1],f[2],n);
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='romycafe'&&romyCafe(x,z,w,d,f[0],f[1],f[2]);
+// word problem spots outside: on the stadium fields, around the farm barn, at the 67 statue, and on the very top of Mt. Pigeon (with a summit flag)
+{const S=window.__WPSPOTS=window.__WPSPOTS||[];for(const[k,x,z,w,d,c,n]of ie.deco||[]){
+if(k==='stadium'){const rot=w>d,hx=rot?30:15,hz=rot?15:30,cx=x+w/2,cz=z+d/2;S.push({theme:c==='soccer'?'soccer':'football',name:n||'',x0:cx-hx,x1:cx+hx,z0:cz-hz,z1:cz+hz,ymax:14})}
+else if(k==='barn')S.push({theme:'farm',name:'Farm',x0:x-12,x1:x+w+12,z0:z-12,z1:z+d+12,ymax:25});
+else if(k==='L67')S.push({theme:'s67',name:'67 Statue',x0:x-6,x1:x+w+6,z0:z-6,z1:z+d+6,ymax:60})}
+if(ie.nature){let B=[0,0,-1];for(let xx=900;xx<=1700;xx+=8)for(let zz=-1000;zz<=-150;zz+=8){const h=ne(xx,zz);h>B[2]&&(B=[xx,zz,h])}const[px,pz,ph]=B;
+S.push({theme:'mountain',name:'Mt. Pigeon',x0:px-30,x1:px+30,z0:pz-30,z1:pz+30,ymax:ph+30});
+const pole=new T.Mesh(new ce(.18,.22,9,8),mat('#dddddd'));pole.position.set(px,ph+4.2,pz);$t.add(pole);const cv=document.createElement('canvas');cv.width=256;cv.height=160;const q=cv.getContext('2d');q.fillStyle='#e8463c';q.fillRect(0,0,256,160);q.fillStyle='#fff';q.font='900 38px Arial Black, Arial';q.textAlign='center';q.fillText('MT. PIGEON',128,62);q.font='bold 30px Arial';q.fillText('SUMMIT ⭐',128,112);
+const tx=new Pe(cv);tx.colorSpace=me;const fl=new T.Mesh(new Hn(4.8,3),new Be({map:tx,side:2}));fl.position.set(px+2.5,ph+7.2,pz);$t.add(fl);const cairn=new T.Mesh(new T.Sph(1.6,7,5),mat('#8b8a86'));cairn.scale.y=.7;cairn.position.set(px,ph+.4,pz);$t.add(cairn);let ft=0;LIVE.push(dt=>{ft+=dt;fl.rotation.y=Math.sin(ft*1.4)*.25})}}
 {const HB=[];for(const[k,x,z,w,d,c,n,f]of ie.deco||[]){if(k==='puppies')puppies(x,z,w,d);else if(k==='dogwalk')dogWalk(x,z,w,d);else if(k==='heart')HB.push([x+w/2,z+d/2,c]);else if(k==='boatrental')boatRental(x,z,w,d,f===1?1:-1,c==='sail');else if(k==='roofdog'){const D=doggy('#f6f3ee',6.5);D.g.position.set(x+w/2,f,z+d/2);D.g.rotation.y=c||0}else if(k==='riverpier')riverPier(x,z,w,d,f===1?1:-1);else if(k==='decorating')decorating(x,z,w,d);else if(k==='cablecar')cableCar(x,z,w,d,f[0],f[1]);else if(k==='amusement')amusement(x,z,w,d)}if(HB.length)heartBalloons(HB)}
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='cbox'?cardboardBox(x,z,w,d,f[0],f[1],f[2]):k==='factory'&&factoryTop(x,z,w,d,f);
 for(const[k,x,z,w,d]of ie.deco||[])if(k==='military'){const U=w/2-1,V=d/2-1,cx=x+w/2+U*.4,cz=z+d/2-V*.1,men=[];for(let i=0;i<6;i++){const p=person('#5f6b45');raccoonHead(p.g);const cap=new T.Mesh(new T.Sph(.25,10,8,0,6.3,0,1.3),mat('#4a5436'));cap.position.y=1.8;p.g.add(cap);men.push(p)}
@@ -5084,7 +5093,7 @@ for(const b of ie.buildings){const P=b[4];const c=b[6];i.beginPath();for(let n=0
 // the sheet grid with names (shown on the big map, and the sheet you're on under the small map)
 window.__sheetAt=(x,z)=>{const c=Math.floor(x/200),r=Math.floor(z/140),R=ie.nature?[-1,3]:[0,2];if(c<R[0]||c>R[1]||r<R[0]||r>R[1])return null;
 if(r===-1)return'N'+(c+2);if(r===3)return'S'+(c+2);if(c===-1)return'W'+(r+1);if(c===3)return'E'+(r+1);return'ABC'[r]+(c+1)};
-window.__mapGrid=(e,l,k)=>{for(const r of window.__ROOMS||[]){if(!r.theme)continue;const[a,b]=l((r.x0+r.x1)/2,(r.z0+r.z1)/2);e.save();e.font=`${Math.round(22*k)}px sans-serif`;e.textAlign='center';e.textBaseline='middle';e.shadowColor='rgba(0,0,0,.5)';e.shadowBlur=4*k;e.fillText('⭐',a,b);e.restore()}const R=ie.nature?[-1,3]:[0,2];e.save();e.lineWidth=2*k;e.strokeStyle='rgba(20,30,45,.55)';e.setLineDash([8*k,6*k]);
+window.__mapGrid=(e,l,k)=>{for(const r of[...(window.__ROOMS||[]),...(window.__WPSPOTS||[])]){if(!r.theme)continue;const[a,b]=l((r.x0+r.x1)/2,(r.z0+r.z1)/2);e.save();e.font=`${Math.round(22*k)}px sans-serif`;e.textAlign='center';e.textBaseline='middle';e.shadowColor='rgba(0,0,0,.5)';e.shadowBlur=4*k;e.fillText('⭐',a,b);e.restore()}const R=ie.nature?[-1,3]:[0,2];e.save();e.lineWidth=2*k;e.strokeStyle='rgba(20,30,45,.55)';e.setLineDash([8*k,6*k]);
 for(let c=R[0];c<=R[1]+1;c++){const[a,b]=l(c*200,R[0]*140),[a2,b2]=l(c*200,(R[1]+1)*140);e.beginPath();e.moveTo(a,b);e.lineTo(a2,b2);e.stroke()}
 for(let r=R[0];r<=R[1]+1;r++){const[a,b]=l(R[0]*200,r*140),[a2,b2]=l((R[1]+1)*200,r*140);e.beginPath();e.moveTo(a,b);e.lineTo(a2,b2);e.stroke()}e.setLineDash([]);
 const fs=Math.max(11,Math.min(22,(l(200,0)[0]-l(0,0)[0])/5));e.font=`900 ${fs}px Arial Black, Arial, sans-serif`;e.textAlign='left';e.textBaseline='top';
@@ -5206,7 +5215,7 @@ three/build/three.module.js:
     setTimeout(() => { $('miQ').classList.remove('show'); current = null; if (!over) { window.__paused = false; last = performance.now(); } c.done(ok); }, ok ? 900 : 1700);
   }
   /* ---- Word problem places: go inside a special place (Romy Cafe, the discos, the giant box) for 3 themed word problems ---- */
-  const WP_ON = ticket.wp !== false, WP_N = 3, WP_SECS = 20, WP_COINS = 15, WP_PERFECT = 10;
+  const WP_ON = ticket.wp !== false, WP_N = 3, WP_SECS = 15, WP_COINS = 15, WP_PERFECT = 10;
   const NAMES = ['Mina', 'Jun', 'Leo', 'Ava', 'Sam', 'Yuna', 'Max', 'Ella', 'Noah', 'Zoe', 'Ben', 'Hana', 'Theo', 'Mia'];
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), N = () => NAMES[R(0, NAMES.length - 1)];
   const WP = {
@@ -5224,6 +5233,41 @@ three/build/three.module.js:
       () => { const r = R(4, 9), c = R(4, 9), o = R(2, 9); return [`The light-up floor has ${r} rows of ${c} tiles. ${o} tiles are broken. How many tiles still light up?`, r * c - o]; },
       () => { const p = R(3, 9), n = R(2, 6), w = N(), M = (Math.ceil(p * n / 10) + R(0, 2)) * 10; return [`Disco tickets cost ${p} coins each. ${w} buys ${n} tickets and pays with ${M} coins. How much change does ${w} get?`, M - p * n]; },
       () => { const b = R(4, 9), k = R(2, 5), x = R(2, 9); return [`${b} bags of confetti each hold ${k * 10} pieces. ${x * 10} pieces get stuck in the disco ball. How many pieces fall on the dance floor?`, b * k * 10 - x * 10]; } ] },
+    soccer: { head: '⚽ Korea Tigers challenge!', intro: 'You made it onto the soccer field! Answer 3 soccer word problems for bonus time and coins.', make: [
+      () => { const g = R(3, 8), k = R(3, 6); return [`The Korea Tigers scored ${k} goals in each of their last ${g} games. How many goals is that altogether?`, g * k]; },
+      () => { const t = R(4, 9); return [`A soccer team has 11 players on the field. How many players are on the field for ${t} teams?`, 11 * t]; },
+      () => { const p = R(3, 9), n = R(3, 8), w = N(); return [`Tigers scarves cost ${p} coins each. ${w} buys ${n} scarves and pays with ${(Math.ceil(p * n / 10) + 1) * 10} coins. How much change does ${w} get?`, (Math.ceil(p * n / 10) + 1) * 10 - p * n]; },
+      () => { const r = R(4, 9), c = R(5, 9), e = R(3, 12); return [`One stand has ${r} rows with ${c} seats in each row. ${e} seats are empty. How many fans are sitting in that stand?`, r * c - e]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`The coach has ${k * m} soccer balls. She shares them equally between ${k} teams. How many balls does each team get?`, m]; },
+      () => { const h = R(30, 45); return [`A soccer game has 2 halves. Each half is ${h} minutes long. How many minutes is the whole game?`, 2 * h]; } ] },
+    football: { head: '🏈 RomaCity Raccoons challenge!', intro: 'You made it onto the football field! Answer 3 football word problems for bonus time and coins.', make: [
+      () => { const t = R(2, 7); return [`A touchdown is worth 6 points. The Raccoons score ${t} touchdowns. How many points is that?`, 6 * t]; },
+      () => { const t = R(2, 5), f = R(1, 4); return [`A touchdown is worth 6 points and a field goal is worth 3 points. The Raccoons score ${t} touchdowns and ${f} field goals. How many points do they have?`, 6 * t + 3 * f]; },
+      () => { const y = R(3, 9) * 10, r = R(2, 4) * 10; return [`The Raccoons need to go ${y + r} yards to score. They run ${y} yards. How many more yards do they need?`, r]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`${k * m} raccoon fans arrive on ${k} buses. Each bus carries the same number of fans. How many fans are on each bus?`, m]; },
+      () => { const q = R(4, 9), n = R(3, 7); return [`Each of the ${q} cheerleaders shakes ${n} pom-poms. How many pom-poms are there?`, q * n]; },
+      () => { const a = R(2, 5), b = R(1, a); return [`The Raccoons scored ${a} touchdowns (6 points each). The Visitors scored ${b} touchdowns (6 points each). How many points are the Raccoons ahead by?`, 6 * (a - b)]; } ] },
+    mountain: { head: '⛰️ Mt. Pigeon summit challenge!', intro: 'You reached the top of Mt. Pigeon! Answer 3 mountain word problems for bonus time and coins.', make: [
+      () => { const step = R(2, 5) * 10, every = R(2, 5), total = step * R(4, 9); return [`A hiker climbs ${step} metres every ${every} minutes. How many minutes does it take to climb ${total} metres?`, total / step * every]; },
+      () => { const h = R(4, 9), b = R(2, 4); return [`${h} hikers each carry ${b} water bottles up the mountain. How many water bottles is that?`, h * b]; },
+      () => { const a = R(3, 9) * 10, b = R(2, 8) * 10, c = R(2, 6) * 10; return [`The trail has three parts: ${a} m, ${b} m and ${c} m. How long is the whole trail in metres?`, a + b + c]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`${k * m} pigeons sit on the summit. They split into ${k} equal flocks and fly away. How many pigeons are in each flock?`, m]; },
+      () => { const up = R(4, 9) * 10, dn = R(1, 3) * 10, n = R(2, 4); return [`A goat climbs up ${up} m, then slides back down ${dn} m. It does this ${n} times. How far up is it now?`, n * (up - dn)]; },
+      () => { const p = R(3, 6), g = R(4, 9); return [`A cable car holds ${p} people. How many trips does it take to bring ${p * g} people up?`, g]; } ] },
+    farm: { head: '🚜 Farm challenge!', intro: 'Welcome to the farm! Answer 3 farm word problems for bonus time and coins.', make: [
+      () => { const r = R(4, 9), c = R(5, 9); return [`The farmer plants ${r} rows of corn with ${c} plants in each row. How many corn plants is that?`, r * c]; },
+      () => { const c = R(3, 9); return [`A cow has 4 legs. How many legs do ${c} cows have?`, 4 * c]; },
+      () => { const c = R(2, 6), h = R(3, 9); return [`On the farm there are ${c} cows and ${h} chickens. Cows have 4 legs and chickens have 2. How many legs are there in all?`, 4 * c + 2 * h]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`The hens laid ${k * m} eggs. The farmer puts ${k} eggs in each carton. How many cartons does she fill?`, m]; },
+      () => { const b = R(3, 8), a = R(4, 9), e = R(2, 9), w = N(); return [`${w} picks ${b} baskets with ${a} apples in each basket, then eats ${e} apples. How many apples are left?`, a * b - e]; },
+      () => { const p = R(3, 9), n = R(3, 8); return [`Watermelons cost ${p} coins each at the farm shop. How many coins for ${n} watermelons?`, p * n]; } ] },
+    s67: { head: '6️⃣7️⃣ 67 Statue challenge!', intro: 'You found the 67 statue! Answer 3 word problems for bonus time and coins.', make: [
+      () => { const a = R(10, 30), b = R(3, 9); return [`67 pigeons sit on the 67 statue. ${a} fly away, then ${b} more land. How many pigeons are on the statue now?`, 67 - a + b]; },
+      () => { return [`6 friends each take 7 photos of the 67 statue. How many photos is that?`, 42]; },
+      () => { const n = R(2, 9); return [`Each side of the statue's square base is ${n} m long. What is the perimeter of the base in metres?`, 4 * n]; },
+      () => { const x = R(12, 40); return [`The 6 is ${x} m tall. The 7 is 6 m taller than the 6. How tall is the 7?`, x + 6]; },
+      () => { const k = R(3, 9); return [`A sticker of the 67 statue costs ${k} coins. How much do 6 stickers and 7 stickers cost altogether?`, 13 * k]; },
+      () => { const g = R(2, 7); return [`${67 - (67 % g)} kids line up to see the 67 statue in groups of ${g}. How many groups are there?`, (67 - (67 % g)) / g]; } ] },
     box: { head: '📦 Giant Box challenge!', intro: 'What’s in the giant box? Answer 3 box word problems for bonus time and coins.', make: [
       () => { const r = R(3, 9), c = R(3, 9); return [`Inside the giant box there are ${r} rows of toy blocks with ${c} blocks in each row. How many blocks are there?`, r * c]; },
       () => { const k = R(3, 9), m = R(3, 9); return [`${k * m} packing peanuts are shared equally into ${k} bags. How many peanuts go in each bag?`, m]; },
@@ -5279,8 +5323,8 @@ three/build/three.module.js:
     const G = window.__game, rooms = window.__ROOMS || [];
     if (WP_ON && G && G.P && !over && !window.__paused && document.body.classList.contains('playing')) {
       const P = G.P;
-      rooms.forEach((r, i) => { r.id = i; if (!r.theme || done[i]) return;
-        const inside = P.x > r.x0 + 1 && P.x < r.x1 - 1 && P.z > r.z0 + 1 && P.z < r.z1 - 1 && P.y < r.H;
+      [...rooms, ...(window.__WPSPOTS || [])].forEach((r, i) => { r.id = r.theme + ':' + Math.round(r.x0) + ':' + Math.round(r.z0); if (!r.theme || done[r.id]) return;
+        const inside = P.x > r.x0 + 1 && P.x < r.x1 - 1 && P.z > r.z0 + 1 && P.z < r.z1 - 1 && P.y < (r.ymax || r.H);
         if (!inside) { r.skip = 0; return; } if (!r.skip) wpStart(r); });
     }
     requestAnimationFrame(watch);

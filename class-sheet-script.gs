@@ -361,7 +361,7 @@ var EXTRA_ROWS = [
   ['Row to Math Island: kinds', '× ÷', 'Type  × ÷  for both,  × only  or  ÷ only.'],
   ['Pigeon Pigeon: starting time', '2 min', 'How much flying time students start with. Examples: 2 min, 90 sec, 3:30.'],
   ['Pigeon Pigeon: time per snack', '5-60', 'Seconds added for each snack answered right: a surprise amount somewhere in this range. Examples: 5-60, 10-30, or 20 (always 20 seconds).'],
-  ['Pigeon Pigeon: word problem places', 'On', 'On = going inside special places (Romy Café, the discos, the giant cardboard box) gives 3 word problems for bonus time and coins. Off = no word problems.']
+  ['Pigeon Pigeon: word problem places', 'On', 'On = going to special places (Romy Café, the discos, the giant box, both stadium fields, the farm, the 67 statue, the top of Mt. Pigeon) gives 3 word problems for bonus time and coins. Off = no word problems.']
 ];
 /* The Settings tab is read by the NAME in column A, not the row number, so rows can be moved,
    and blank rows or notes added, without breaking anything. */

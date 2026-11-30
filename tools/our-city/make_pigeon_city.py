@@ -610,7 +610,7 @@ for(const b of ie.buildings){const P=b[4];const c=b[6];i.beginPath();for(let n=0
 // the sheet grid with names (shown on the big map, and the sheet you're on under the small map)
 window.__sheetAt=(x,z)=>{const c=Math.floor(x/200),r=Math.floor(z/140),R=ie.nature?[-1,3]:[0,2];if(c<R[0]||c>R[1]||r<R[0]||r>R[1])return null;
 if(r===-1)return'N'+(c+2);if(r===3)return'S'+(c+2);if(c===-1)return'W'+(r+1);if(c===3)return'E'+(r+1);return'ABC'[r]+(c+1)};
-window.__mapGrid=(e,l,k)=>{for(const r of window.__ROOMS||[]){if(!r.theme)continue;const[a,b]=l((r.x0+r.x1)/2,(r.z0+r.z1)/2);e.save();e.font=`${Math.round(22*k)}px sans-serif`;e.textAlign='center';e.textBaseline='middle';e.shadowColor='rgba(0,0,0,.5)';e.shadowBlur=4*k;e.fillText('⭐',a,b);e.restore()}const R=ie.nature?[-1,3]:[0,2];e.save();e.lineWidth=2*k;e.strokeStyle='rgba(20,30,45,.55)';e.setLineDash([8*k,6*k]);
+window.__mapGrid=(e,l,k)=>{for(const r of[...(window.__ROOMS||[]),...(window.__WPSPOTS||[])]){if(!r.theme)continue;const[a,b]=l((r.x0+r.x1)/2,(r.z0+r.z1)/2);e.save();e.font=`${Math.round(22*k)}px sans-serif`;e.textAlign='center';e.textBaseline='middle';e.shadowColor='rgba(0,0,0,.5)';e.shadowBlur=4*k;e.fillText('⭐',a,b);e.restore()}const R=ie.nature?[-1,3]:[0,2];e.save();e.lineWidth=2*k;e.strokeStyle='rgba(20,30,45,.55)';e.setLineDash([8*k,6*k]);
 for(let c=R[0];c<=R[1]+1;c++){const[a,b]=l(c*200,R[0]*140),[a2,b2]=l(c*200,(R[1]+1)*140);e.beginPath();e.moveTo(a,b);e.lineTo(a2,b2);e.stroke()}
 for(let r=R[0];r<=R[1]+1;r++){const[a,b]=l(R[0]*200,r*140),[a2,b2]=l((R[1]+1)*200,r*140);e.beginPath();e.moveTo(a,b);e.lineTo(a2,b2);e.stroke()}e.setLineDash([]);
 const fs=Math.max(11,Math.min(22,(l(200,0)[0]-l(0,0)[0])/5));e.font=`900 ${fs}px Arial Black, Arial, sans-serif`;e.textAlign='left';e.textBaseline='top';
@@ -1644,6 +1644,15 @@ for(const[k,x,z,w,d,c]of ie.deco||[])k==='stadium'&&stadiumGame(x,z,w,d,c);
 for(const[k,x,z,w,d]of ie.deco||[])k==='coaster'&&coasterRide(x,z,w,d);
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='disco'&&disco(x,z,w,d,c,f[0],f[1],f[2],n);
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='romycafe'&&romyCafe(x,z,w,d,f[0],f[1],f[2]);
+// word problem spots outside: on the stadium fields, around the farm barn, at the 67 statue, and on the very top of Mt. Pigeon (with a summit flag)
+{const S=window.__WPSPOTS=window.__WPSPOTS||[];for(const[k,x,z,w,d,c,n]of ie.deco||[]){
+if(k==='stadium'){const rot=w>d,hx=rot?30:15,hz=rot?15:30,cx=x+w/2,cz=z+d/2;S.push({theme:c==='soccer'?'soccer':'football',name:n||'',x0:cx-hx,x1:cx+hx,z0:cz-hz,z1:cz+hz,ymax:14})}
+else if(k==='barn')S.push({theme:'farm',name:'Farm',x0:x-12,x1:x+w+12,z0:z-12,z1:z+d+12,ymax:25});
+else if(k==='L67')S.push({theme:'s67',name:'67 Statue',x0:x-6,x1:x+w+6,z0:z-6,z1:z+d+6,ymax:60})}
+if(ie.nature){let B=[0,0,-1];for(let xx=900;xx<=1700;xx+=8)for(let zz=-1000;zz<=-150;zz+=8){const h=ne(xx,zz);h>B[2]&&(B=[xx,zz,h])}const[px,pz,ph]=B;
+S.push({theme:'mountain',name:'Mt. Pigeon',x0:px-30,x1:px+30,z0:pz-30,z1:pz+30,ymax:ph+30});
+const pole=new T.Mesh(new ce(.18,.22,9,8),mat('#dddddd'));pole.position.set(px,ph+4.2,pz);$t.add(pole);const cv=document.createElement('canvas');cv.width=256;cv.height=160;const q=cv.getContext('2d');q.fillStyle='#e8463c';q.fillRect(0,0,256,160);q.fillStyle='#fff';q.font='900 38px Arial Black, Arial';q.textAlign='center';q.fillText('MT. PIGEON',128,62);q.font='bold 30px Arial';q.fillText('SUMMIT ⭐',128,112);
+const tx=new Pe(cv);tx.colorSpace=me;const fl=new T.Mesh(new Hn(4.8,3),new Be({map:tx,side:2}));fl.position.set(px+2.5,ph+7.2,pz);$t.add(fl);const cairn=new T.Mesh(new T.Sph(1.6,7,5),mat('#8b8a86'));cairn.scale.y=.7;cairn.position.set(px,ph+.4,pz);$t.add(cairn);let ft=0;LIVE.push(dt=>{ft+=dt;fl.rotation.y=Math.sin(ft*1.4)*.25})}}
 {const HB=[];for(const[k,x,z,w,d,c,n,f]of ie.deco||[]){if(k==='puppies')puppies(x,z,w,d);else if(k==='dogwalk')dogWalk(x,z,w,d);else if(k==='heart')HB.push([x+w/2,z+d/2,c]);else if(k==='boatrental')boatRental(x,z,w,d,f===1?1:-1,c==='sail');else if(k==='roofdog'){const D=doggy('#f6f3ee',6.5);D.g.position.set(x+w/2,f,z+d/2);D.g.rotation.y=c||0}else if(k==='riverpier')riverPier(x,z,w,d,f===1?1:-1);else if(k==='decorating')decorating(x,z,w,d);else if(k==='cablecar')cableCar(x,z,w,d,f[0],f[1]);else if(k==='amusement')amusement(x,z,w,d)}if(HB.length)heartBalloons(HB)}
 for(const[k,x,z,w,d,c,n,f]of ie.deco||[])k==='cbox'?cardboardBox(x,z,w,d,f[0],f[1],f[2]):k==='factory'&&factoryTop(x,z,w,d,f);
 for(const[k,x,z,w,d]of ie.deco||[])if(k==='military'){const U=w/2-1,V=d/2-1,cx=x+w/2+U*.4,cz=z+d/2-V*.1,men=[];for(let i=0;i<6;i++){const p=person('#5f6b45');raccoonHead(p.g);const cap=new T.Mesh(new T.Sph(.25,10,8,0,6.3,0,1.3),mat('#4a5436'));cap.position.y=1.8;p.g.add(cap);men.push(p)}

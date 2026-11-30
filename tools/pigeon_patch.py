@@ -159,7 +159,7 @@ js = r"""
     setTimeout(() => { $('miQ').classList.remove('show'); current = null; if (!over) { window.__paused = false; last = performance.now(); } c.done(ok); }, ok ? 900 : 1700);
   }
   /* ---- Word problem places: go inside a special place (Romy Cafe, the discos, the giant box) for 3 themed word problems ---- */
-  const WP_ON = ticket.wp !== false, WP_N = 3, WP_SECS = 20, WP_COINS = 15, WP_PERFECT = 10;
+  const WP_ON = ticket.wp !== false, WP_N = 3, WP_SECS = 15, WP_COINS = 15, WP_PERFECT = 10;
   const NAMES = ['Mina', 'Jun', 'Leo', 'Ava', 'Sam', 'Yuna', 'Max', 'Ella', 'Noah', 'Zoe', 'Ben', 'Hana', 'Theo', 'Mia'];
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), N = () => NAMES[R(0, NAMES.length - 1)];
   const WP = {
@@ -177,6 +177,41 @@ js = r"""
       () => { const r = R(4, 9), c = R(4, 9), o = R(2, 9); return [`The light-up floor has ${r} rows of ${c} tiles. ${o} tiles are broken. How many tiles still light up?`, r * c - o]; },
       () => { const p = R(3, 9), n = R(2, 6), w = N(), M = (Math.ceil(p * n / 10) + R(0, 2)) * 10; return [`Disco tickets cost ${p} coins each. ${w} buys ${n} tickets and pays with ${M} coins. How much change does ${w} get?`, M - p * n]; },
       () => { const b = R(4, 9), k = R(2, 5), x = R(2, 9); return [`${b} bags of confetti each hold ${k * 10} pieces. ${x * 10} pieces get stuck in the disco ball. How many pieces fall on the dance floor?`, b * k * 10 - x * 10]; } ] },
+    soccer: { head: '⚽ Korea Tigers challenge!', intro: 'You made it onto the soccer field! Answer 3 soccer word problems for bonus time and coins.', make: [
+      () => { const g = R(3, 8), k = R(3, 6); return [`The Korea Tigers scored ${k} goals in each of their last ${g} games. How many goals is that altogether?`, g * k]; },
+      () => { const t = R(4, 9); return [`A soccer team has 11 players on the field. How many players are on the field for ${t} teams?`, 11 * t]; },
+      () => { const p = R(3, 9), n = R(3, 8), w = N(); return [`Tigers scarves cost ${p} coins each. ${w} buys ${n} scarves and pays with ${(Math.ceil(p * n / 10) + 1) * 10} coins. How much change does ${w} get?`, (Math.ceil(p * n / 10) + 1) * 10 - p * n]; },
+      () => { const r = R(4, 9), c = R(5, 9), e = R(3, 12); return [`One stand has ${r} rows with ${c} seats in each row. ${e} seats are empty. How many fans are sitting in that stand?`, r * c - e]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`The coach has ${k * m} soccer balls. She shares them equally between ${k} teams. How many balls does each team get?`, m]; },
+      () => { const h = R(30, 45); return [`A soccer game has 2 halves. Each half is ${h} minutes long. How many minutes is the whole game?`, 2 * h]; } ] },
+    football: { head: '🏈 RomaCity Raccoons challenge!', intro: 'You made it onto the football field! Answer 3 football word problems for bonus time and coins.', make: [
+      () => { const t = R(2, 7); return [`A touchdown is worth 6 points. The Raccoons score ${t} touchdowns. How many points is that?`, 6 * t]; },
+      () => { const t = R(2, 5), f = R(1, 4); return [`A touchdown is worth 6 points and a field goal is worth 3 points. The Raccoons score ${t} touchdowns and ${f} field goals. How many points do they have?`, 6 * t + 3 * f]; },
+      () => { const y = R(3, 9) * 10, r = R(2, 4) * 10; return [`The Raccoons need to go ${y + r} yards to score. They run ${y} yards. How many more yards do they need?`, r]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`${k * m} raccoon fans arrive on ${k} buses. Each bus carries the same number of fans. How many fans are on each bus?`, m]; },
+      () => { const q = R(4, 9), n = R(3, 7); return [`Each of the ${q} cheerleaders shakes ${n} pom-poms. How many pom-poms are there?`, q * n]; },
+      () => { const a = R(2, 5), b = R(1, a); return [`The Raccoons scored ${a} touchdowns (6 points each). The Visitors scored ${b} touchdowns (6 points each). How many points are the Raccoons ahead by?`, 6 * (a - b)]; } ] },
+    mountain: { head: '⛰️ Mt. Pigeon summit challenge!', intro: 'You reached the top of Mt. Pigeon! Answer 3 mountain word problems for bonus time and coins.', make: [
+      () => { const step = R(2, 5) * 10, every = R(2, 5), total = step * R(4, 9); return [`A hiker climbs ${step} metres every ${every} minutes. How many minutes does it take to climb ${total} metres?`, total / step * every]; },
+      () => { const h = R(4, 9), b = R(2, 4); return [`${h} hikers each carry ${b} water bottles up the mountain. How many water bottles is that?`, h * b]; },
+      () => { const a = R(3, 9) * 10, b = R(2, 8) * 10, c = R(2, 6) * 10; return [`The trail has three parts: ${a} m, ${b} m and ${c} m. How long is the whole trail in metres?`, a + b + c]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`${k * m} pigeons sit on the summit. They split into ${k} equal flocks and fly away. How many pigeons are in each flock?`, m]; },
+      () => { const up = R(4, 9) * 10, dn = R(1, 3) * 10, n = R(2, 4); return [`A goat climbs up ${up} m, then slides back down ${dn} m. It does this ${n} times. How far up is it now?`, n * (up - dn)]; },
+      () => { const p = R(3, 6), g = R(4, 9); return [`A cable car holds ${p} people. How many trips does it take to bring ${p * g} people up?`, g]; } ] },
+    farm: { head: '🚜 Farm challenge!', intro: 'Welcome to the farm! Answer 3 farm word problems for bonus time and coins.', make: [
+      () => { const r = R(4, 9), c = R(5, 9); return [`The farmer plants ${r} rows of corn with ${c} plants in each row. How many corn plants is that?`, r * c]; },
+      () => { const c = R(3, 9); return [`A cow has 4 legs. How many legs do ${c} cows have?`, 4 * c]; },
+      () => { const c = R(2, 6), h = R(3, 9); return [`On the farm there are ${c} cows and ${h} chickens. Cows have 4 legs and chickens have 2. How many legs are there in all?`, 4 * c + 2 * h]; },
+      () => { const k = R(3, 8), m = R(3, 9); return [`The hens laid ${k * m} eggs. The farmer puts ${k} eggs in each carton. How many cartons does she fill?`, m]; },
+      () => { const b = R(3, 8), a = R(4, 9), e = R(2, 9), w = N(); return [`${w} picks ${b} baskets with ${a} apples in each basket, then eats ${e} apples. How many apples are left?`, a * b - e]; },
+      () => { const p = R(3, 9), n = R(3, 8); return [`Watermelons cost ${p} coins each at the farm shop. How many coins for ${n} watermelons?`, p * n]; } ] },
+    s67: { head: '6️⃣7️⃣ 67 Statue challenge!', intro: 'You found the 67 statue! Answer 3 word problems for bonus time and coins.', make: [
+      () => { const a = R(10, 30), b = R(3, 9); return [`67 pigeons sit on the 67 statue. ${a} fly away, then ${b} more land. How many pigeons are on the statue now?`, 67 - a + b]; },
+      () => { return [`6 friends each take 7 photos of the 67 statue. How many photos is that?`, 42]; },
+      () => { const n = R(2, 9); return [`Each side of the statue's square base is ${n} m long. What is the perimeter of the base in metres?`, 4 * n]; },
+      () => { const x = R(12, 40); return [`The 6 is ${x} m tall. The 7 is 6 m taller than the 6. How tall is the 7?`, x + 6]; },
+      () => { const k = R(3, 9); return [`A sticker of the 67 statue costs ${k} coins. How much do 6 stickers and 7 stickers cost altogether?`, 13 * k]; },
+      () => { const g = R(2, 7); return [`${67 - (67 % g)} kids line up to see the 67 statue in groups of ${g}. How many groups are there?`, (67 - (67 % g)) / g]; } ] },
     box: { head: '📦 Giant Box challenge!', intro: 'What’s in the giant box? Answer 3 box word problems for bonus time and coins.', make: [
       () => { const r = R(3, 9), c = R(3, 9); return [`Inside the giant box there are ${r} rows of toy blocks with ${c} blocks in each row. How many blocks are there?`, r * c]; },
       () => { const k = R(3, 9), m = R(3, 9); return [`${k * m} packing peanuts are shared equally into ${k} bags. How many peanuts go in each bag?`, m]; },
@@ -232,8 +267,8 @@ js = r"""
     const G = window.__game, rooms = window.__ROOMS || [];
     if (WP_ON && G && G.P && !over && !window.__paused && document.body.classList.contains('playing')) {
       const P = G.P;
-      rooms.forEach((r, i) => { r.id = i; if (!r.theme || done[i]) return;
-        const inside = P.x > r.x0 + 1 && P.x < r.x1 - 1 && P.z > r.z0 + 1 && P.z < r.z1 - 1 && P.y < r.H;
+      [...rooms, ...(window.__WPSPOTS || [])].forEach((r, i) => { r.id = r.theme + ':' + Math.round(r.x0) + ':' + Math.round(r.z0); if (!r.theme || done[r.id]) return;
+        const inside = P.x > r.x0 + 1 && P.x < r.x1 - 1 && P.z > r.z0 + 1 && P.z < r.z1 - 1 && P.y < (r.ymax || r.H);
         if (!inside) { r.skip = 0; return; } if (!r.skip) wpStart(r); });
     }
     requestAnimationFrame(watch);

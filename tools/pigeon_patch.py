@@ -11,6 +11,8 @@ def rep(a,b):
     s=s.replace(a,b)
 # pause switch + snack hook inside the game's own code
 rep("if(Si&&!Fs)__(t,e);else{","if(window.__paused);else if(Si&&!Fs)__(t,e);else{")
+# no 3D drawing while the sled run is on screen (saves the laptop's graphics)
+rep("ia.render($t,ue)","window.__noRender||ia.render($t,ue)")
 # fewer, more spread-out snacks: skip any snack within 80 m of one already placed (the game used 6 m)
 rep("p.some(R=>Math.hypot(R.x-y[0],R.z-y[1])<6)","p.some(R=>Math.hypot(R.x-y[0],R.z-y[1])<80)")
 old='if(M<2.2&&Math.abs(b.y-F.y)<2.2){b.got=!0,Fl++;for(let x of oa[b.t])x.setMatrixAt(b.idx,c_);xf(),'
@@ -52,6 +54,14 @@ css = """
   #miW.show { display: flex; }
   #miW .miBtn.no { background: #fff; color: #1E2A33; margin-left: 8px; }
   .miStars { font-size: 30px; letter-spacing: 4px; margin: 4px 0; }
+  #miW .miBtn.sled { background: #2F6FDF; margin-right: 8px; }
+  #miSled { position: fixed; inset: 0; z-index: 82; display: none; background: #dfe9f0; touch-action: none; user-select: none; }
+  #miSled.show { display: block; }
+  #miSledCv { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #miSledQ { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #fff; border: 3px solid #1E2A33; border-radius: 18px; padding: 6px 22px; font: 900 clamp(24px, 5vw, 44px)/1.2 system-ui, sans-serif; color: #1E2A33; white-space: nowrap; box-shadow: 0 6px 0 rgba(30,42,51,.25); }
+  #miSledInfo { position: absolute; left: 12px; bottom: 112px; background: rgba(255,255,255,.9); border-radius: 12px; padding: 6px 12px; font: 800 15px system-ui, sans-serif; color: #1E2A33; }
+  #miSledL, #miSledR { position: absolute; bottom: 18px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #1E2A33; background: rgba(255,255,255,.92); font-size: 34px; color: #1E2A33; cursor: pointer; }
+  #miSledL { left: 18px; } #miSledR { right: 18px; }
 </style>"""
 rep("</style>", css)
 html = """
@@ -66,7 +76,8 @@ html = """
   <div class="miFb" id="miFb"></div>
 </div></div>
 <div id="miEnd"><div class="miCard"><h2 id="miEndHead">🐦 Time to land!</h2><div class="miLines" id="miEndLines"></div><button class="miBtn" id="miHome" type="button">🏝️ Back to Math Island</button></div></div>
-<div id="miW"><div class="miCard"><h2 id="miWhead"></h2><p id="miWtext" style="font-size:17px;margin:6px 0 4px"></p><div class="miStars" id="miWstars"></div><div><button class="miBtn" id="miWgo" type="button">Let's go! 🚀</button><button class="miBtn no" id="miWno" type="button">Not now</button></div></div></div>
+<div id="miW"><div class="miCard"><h2 id="miWhead"></h2><p id="miWtext" style="font-size:17px;margin:6px 0 4px"></p><div class="miStars" id="miWstars"></div><div><button class="miBtn sled" id="miWsled" type="button" style="display:none">🛷 Sled Run!</button><button class="miBtn" id="miWgo" type="button">Let's go! 🚀</button><button class="miBtn no" id="miWno" type="button">Not now</button></div></div></div>
+<div id="miSled"><canvas id="miSledCv"></canvas><div id="miSledQ"></div><div id="miSledInfo"></div><button id="miSledL" type="button" aria-label="Steer left">◀</button><button id="miSledR" type="button" aria-label="Steer right">▶</button></div>
 <div id="miGate"><div class="miCard"><h2>🐦 Pigeon Pigeon</h2><p>Open Pigeon Pigeon from the Math Island main screen to play.</p><button class="miBtn" id="miGateBtn" type="button">🏝️ Go to Math Island</button></div></div>
 """
 pad = ''.join(f'<button type="button" data-k="{k}">{k}</button>' for k in [7,8,9,4,5,6,1,2,3]) + '<button type="button" class="del" data-k="del">⌫</button><button type="button" data-k="0">0</button><button type="button" class="ok" data-k="ok">✓</button>'
@@ -241,6 +252,9 @@ js = r"""
     window.__paused = true; near = room;
     $('miWhead').textContent = (room.theme === 'disco' && room.name ? '🪩 ' + room.name + ' challenge!' : T.head);
     $('miWtext').textContent = T.intro; $('miWstars').textContent = '☆☆☆';
+    const sl = sledHere(room), wpOk = WP_ON && !done[room.id];
+    $('miWsled').style.display = sl ? '' : 'none'; $('miWgo').style.display = wpOk ? '' : 'none';
+    if (sl) { $('miWhead').textContent = '🏔️ Top of Mt. Pigeon!'; $('miWtext').textContent = wpOk ? 'Sled down the mountain and steer into the right × answers – or try the word problems!' : 'Sled down the mountain and steer into the right × answers!'; $('miWstars').textContent = '🛷'; }
     $('miW').classList.add('show');
   }
   $('miWno').addEventListener('click', () => { $('miW').classList.remove('show'); window.__paused = false; last = performance.now(); near.skip = 1; });
@@ -280,12 +294,149 @@ js = r"""
       saveResult();
     }, ok ? 1100 : 2400);
   }
+  // ---- 🛷 Sled Run (Winter / Christmas only): land on top of Mt. Pigeon, sled down and steer into the right × answer
+  const SEASON = String(ticket.season || '').toLowerCase(), SLED_ON = /^(winter|christmas)$/.test(SEASON), SLED_N = 10, SLED_SECS = 5;
+  let sledDone = false;
+  const sledHere = r => SLED_ON && r && r.theme === 'mountain' && !sledDone;
+  function sledFacts() { const seen = new Set(), out = []; while (out.length < SLED_N) { const a = R(1, 12), b = R(1, 12), k = Math.min(a, b) + 'x' + Math.max(a, b); if (seen.has(k)) continue; seen.add(k); out.push([a, b]); } return out; }
+  function sledChoices(a, b) { const ans = a * b, c = new Set([ans]);
+    const near = [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ans + 1, ans - 1, ans + 2, ans + 10, ans - 10].filter(v => v > 0 && v !== ans).sort(() => Math.random() - .5);
+    for (const v of near) { if (c.size >= 3) break; c.add(v); } let k = 3; while (c.size < 3) c.add(ans + k++);
+    return [...c].sort(() => Math.random() - .5); }
+  $('miWsled').addEventListener('click', () => { $('miW').classList.remove('show'); sledRun(); });
+  function sledRun() {
+    const box = $('miSled'), cv = $('miSledCv'), ctx = cv.getContext('2d'), Q = $('miSledQ'), INFO = $('miSledInfo'), XM = SEASON === 'christmas', room = near;
+    box.classList.add('show'); window.__paused = true; window.__noRender = true;
+    let W = 0, H = 0;
+    const fit = () => { const D = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; ctx.setTransform(D, 0, 0, D, 0, 0); };
+    fit(); window.addEventListener('resize', fit);
+    const LANES = [-2.4, 0, 2.4], GAP = 95, SLEDZ = 3.2, FAR = 170, COL = ['#E8463C', '#2F6FDF', '#23A866'];
+    const objs = [], gates = [];
+    sledFacts().forEach(([a, b], i) => { const z = 75 + i * GAP, g = { k: 'gate', z, a, b, ch: sledChoices(a, b) }; objs.push(g); gates.push(g);
+      if (i < SLED_N - 1) { const L = R(0, 2); objs.push({ k: Math.random() < .5 ? 'rock' : 'snowman', z: z + GAP * .5, x: LANES[L] }); objs.push({ k: XM ? 'gift' : 'flake', z: z + GAP * .5 + 20, x: LANES[(L + R(1, 2)) % 3] }); } });
+    const FIN = 75 + (SLED_N - 1) * GAP + 55; objs.push({ k: 'finish', z: FIN });
+    for (let z = 4; z < FIN + FAR; z += 3.2) for (const s of [-1, 1]) if (Math.random() < .75) objs.push({ k: 'tree', z: z + Math.random() * 2.5, x: s * (6.6 + Math.random() * 10), h: 2 + Math.random() * 2 });
+    objs.sort((p, q) => p.z - q.z);
+    const flakes = Array.from({ length: 110 }, () => [Math.random(), Math.random(), .5 + Math.random(), 1 + Math.random() * 2.5]);
+    const parts = [], floats = [];
+    let d = 0, v = 0, lane = 1, sx = 0, camX = 0, gi = 0, right = 0, gifts = 0, boost = 0, crash = 0, bump = 0, msg = null, t = 0, prev = performance.now(), cd = 3.4, endT = 0, lastQ = '', lastI = '';
+    const say = (text, good, dur) => { msg = { text, good, until: t + (dur || 1.4) }; };
+    const steer = k => { if (crash > .4 || endT || cd > .6) return; lane = Math.max(0, Math.min(2, lane + k)); };
+    const key = e => { if (!box.classList.contains('show')) return; e.stopImmediatePropagation();
+      if (/^(ArrowLeft|a|A)$/.test(e.key)) { steer(-1); e.preventDefault(); } else if (/^(ArrowRight|d|D)$/.test(e.key)) { steer(1); e.preventDefault(); } else if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault(); };
+    window.addEventListener('keydown', key, true);
+    const tap = e => { const r = cv.getBoundingClientRect(); steer(e.clientX - r.left < r.width / 2 ? -1 : 1); };
+    cv.addEventListener('pointerdown', tap);
+    $('miSledL').onclick = () => steer(-1); $('miSledR').onclick = () => steer(1);
+    const puff = (X, Y, n, col) => { for (let i = 0; i < n; i++) parts.push({ x: X, y: Y, vx: (Math.random() - .5) * 420, vy: -Math.random() * 320, r: 3 + Math.random() * 7, life: .7 + Math.random() * .5, c: col || '#ffffff' }); };
+    let S = 1, hor = 0, camH = 1;
+    const P = (x, y, z) => { const s = S / z; return [W / 2 + (x - camX) * s, hor + (camH - y) * s, s]; };
+    const fade = z => Math.max(0, Math.min(1, (FAR - z) / 45));
+    function tri(x0, y0, x1, y1, x2, y2, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.fill(); }
+    function circ(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, Math.max(.5, r), 0, 7); ctx.fill(); }
+    function drawObj(o, z) {
+      const [X, Y, s] = P(o.x || 0, 0, z); ctx.globalAlpha = fade(z);
+      if (o.k === 'tree') { const h = o.h * s; ctx.fillStyle = '#6b4a2e'; ctx.fillRect(X - .12 * s, Y - .5 * s, .24 * s, .5 * s);
+        for (let k = 0; k < 3; k++) { const yb = Y - .35 * s - k * h * .26, w = (1.15 - k * .3) * h * .42, ht = h * .42; tri(X - w, yb, X, yb - ht, X + w, yb, '#2E6B4C'); tri(X - w * .35, yb - ht * .65, X, yb - ht, X + w * .35, yb - ht * .65, '#ffffff'); } }
+      else if (o.k === 'rock') { ctx.fillStyle = '#8d949b'; ctx.beginPath(); ctx.ellipse(X, Y - .3 * s, .75 * s, .45 * s, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(X, Y - .62 * s, .45 * s, .14 * s, 0, 0, 7); ctx.fill(); }
+      else if (o.k === 'snowman') { circ(X, Y - .45 * s, .45 * s, '#fff'); circ(X, Y - 1.15 * s, .33 * s, '#fff'); circ(X, Y - 1.65 * s, .24 * s, '#fff'); ctx.strokeStyle = '#c9d6e0'; ctx.lineWidth = Math.max(1, .03 * s); for (const [yy, r] of [[.45, .45], [1.15, .33], [1.65, .24]]) { ctx.beginPath(); ctx.arc(X, Y - yy * s, r * s, 0, 7); ctx.stroke(); }
+        circ(X - .08 * s, Y - 1.7 * s, .035 * s, '#222'); circ(X + .08 * s, Y - 1.7 * s, .035 * s, '#222'); tri(X, Y - 1.64 * s, X + .25 * s, Y - 1.6 * s, X, Y - 1.58 * s, '#ff8a24'); ctx.fillStyle = '#E8463C'; ctx.fillRect(X - .3 * s, Y - 1.45 * s, .6 * s, .1 * s);
+        if (XM) { tri(X - .24 * s, Y - 1.82 * s, X + .05 * s, Y - 2.35 * s, X + .24 * s, Y - 1.82 * s, '#D62C2C'); circ(X + .06 * s, Y - 2.35 * s, .07 * s, '#fff'); } else { ctx.fillStyle = '#1d1f24'; ctx.fillRect(X - .17 * s, Y - 2.2 * s, .34 * s, .34 * s); ctx.fillRect(X - .26 * s, Y - 1.88 * s, .52 * s, .05 * s); } }
+      else if (o.k === 'gift' || o.k === 'flake') { if (o.got) { ctx.globalAlpha = 1; return; } const b = Math.sin(t * 4 + o.z) * .12 * s;
+        if (o.k === 'gift') { ctx.fillStyle = '#D62C2C'; ctx.fillRect(X - .35 * s, Y - 1 * s + b, .7 * s, .6 * s); ctx.fillStyle = '#FFD23C'; ctx.fillRect(X - .06 * s, Y - 1 * s + b, .12 * s, .6 * s); ctx.fillRect(X - .35 * s, Y - .76 * s + b, .7 * s, .1 * s); circ(X - .1 * s, Y - 1.05 * s + b, .1 * s, '#FFD23C'); circ(X + .1 * s, Y - 1.05 * s + b, .1 * s, '#FFD23C'); }
+        else { ctx.font = `${Math.round(.8 * s)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('❄️', X, Y - .8 * s + b); } }
+      else if (o.k === 'gate') { for (let i = 0; i < 3; i++) { const [gx] = P(LANES[i], 0, z), hw = 1.02 * s, top = Y - 2.65 * s, bh = .9 * s;
+          for (const px of [gx - hw, gx + hw]) { ctx.fillStyle = XM ? '#fff' : COL[i]; ctx.fillRect(px - .06 * s, top, .12 * s, Y - top); if (XM) { ctx.fillStyle = '#D62C2C'; for (let k = 0; k < 6; k++) ctx.fillRect(px - .06 * s, top + k * (Y - top) / 6, .12 * s, (Y - top) / 12); } }
+          ctx.fillStyle = '#fff'; ctx.fillRect(gx - hw, top, hw * 2, bh); ctx.strokeStyle = COL[i]; ctx.lineWidth = Math.max(1.5, .1 * s); ctx.strokeRect(gx - hw, top, hw * 2, bh);
+          ctx.fillStyle = '#1E2A33'; ctx.font = `800 ${Math.max(6, Math.round(.66 * s))}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(o.ch[i]), gx, top + bh / 2 + .03 * s); } }
+      else if (o.k === 'finish') { const [lx] = P(-5.3, 0, z), [rx] = P(5.3, 0, z), top = Y - 3.6 * s; ctx.fillStyle = '#5a3a24'; ctx.fillRect(lx - .1 * s, top, .2 * s, Y - top); ctx.fillRect(rx - .1 * s, top, .2 * s, Y - top);
+        const n = 22, cw = (rx - lx) / n; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? '#1E2A33' : '#fff'; ctx.fillRect(lx + i * cw, top + j * .35 * s, cw + .5, .35 * s); }
+        ctx.fillStyle = '#fff'; ctx.fillRect(lx + (rx - lx) * .3, top + .7 * s, (rx - lx) * .4, .7 * s); ctx.fillStyle = '#E8463C'; ctx.font = `900 ${Math.max(6, Math.round(.55 * s))}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('FINISH', (lx + rx) / 2, top + 1.06 * s); }
+      ctx.globalAlpha = 1; }
+    function drawSled() {
+      const [X, Y, s] = P(sx, 0, SLEDZ), tilt = (sx - LANES[lane]) * .12 + (crash > 0 ? Math.sin(crash * 13) * .55 : 0) + (bump > 0 ? Math.sin(bump * 35) * .15 : 0);
+      ctx.save(); ctx.translate(X, Y); ctx.rotate(tilt); const u = s;
+      ctx.fillStyle = 'rgba(80,110,140,.18)'; ctx.beginPath(); ctx.ellipse(0, .05 * u, 1 * u, .16 * u, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#8B1E1E'; ctx.lineWidth = .09 * u; ctx.lineCap = 'round'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(k * .7 * u, 0); ctx.lineTo(k * .7 * u, -.2 * u); ctx.stroke(); }
+      ctx.fillStyle = '#B5651D'; ctx.fillRect(-.85 * u, -.42 * u, 1.7 * u, .24 * u); ctx.fillStyle = '#8a4a16'; for (let k = -2; k <= 2; k++) ctx.fillRect(k * .34 * u - .015 * u, -.42 * u, .03 * u, .24 * u);
+      ctx.fillStyle = '#7d8793'; ctx.beginPath(); ctx.moveTo(-.22 * u, -.45 * u); ctx.lineTo(0, -.18 * u); ctx.lineTo(.22 * u, -.45 * u); ctx.fill();
+      ctx.fillStyle = '#9aa3ad'; ctx.beginPath(); ctx.ellipse(0, -.85 * u, .55 * u, .5 * u, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#7d8793'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(k * .45 * u, -.85 * u, .2 * u, .38 * u, k * .3 + (boost > 0 ? k * .5 : 0), 0, 7); ctx.fill(); }
+      ctx.fillStyle = '#5f8f7a'; ctx.beginPath(); ctx.ellipse(0, -1.22 * u, .3 * u, .15 * u, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = XM ? '#D62C2C' : '#2F6FDF'; ctx.fillRect(-.3 * u, -1.27 * u, .6 * u, .12 * u); ctx.save(); ctx.translate(.18 * u, -1.2 * u); ctx.rotate(.5 + Math.sin(t * 12) * .25); ctx.fillRect(0, 0, .12 * u, .4 * u); ctx.restore();
+      circ(0, -1.5 * u, .3 * u, '#8a949f');
+      if (XM) { tri(-.3 * u, -1.62 * u, .1 * u, -2.2 * u, .3 * u, -1.62 * u, '#D62C2C'); ctx.fillStyle = '#fff'; ctx.fillRect(-.32 * u, -1.7 * u, .64 * u, .11 * u); circ(.12 * u, -2.2 * u, .08 * u, '#fff'); }
+      else { ctx.fillStyle = '#2F6FDF'; ctx.beginPath(); ctx.arc(0, -1.6 * u, .3 * u, Math.PI, 0); ctx.fill(); circ(0, -1.93 * u, .09 * u, '#fff'); }
+      ctx.restore();
+      if (v > 4 && !crash && Math.random() < .6) for (const k of [-1, 1]) parts.push({ x: X + k * .7 * s, y: Y, vx: k * (40 + Math.random() * 80), vy: -40 - Math.random() * 60, r: 1.5 + Math.random() * 2.5, life: .35, c: '#ffffff' });
+    }
+    function frame(now) {
+      if (!box.classList.contains('show')) return;
+      const dt = Math.min(.05, (now - prev) / 1000); prev = now; t += dt;
+      if (cd > 0) cd -= dt;
+      else if (!endT) { const tgt = (crash > 0 ? 1.5 : 12 + gi * .6) + (boost > 0 ? 7 : 0); v += (tgt - v) * Math.min(1, dt * (crash > 0 ? 6 : 1.5)); }
+      else v = Math.max(0, v - dt * 8);
+      d += v * dt; crash = Math.max(0, crash - dt); boost = Math.max(0, boost - dt); bump = Math.max(0, bump - dt);
+      sx += (LANES[lane] - sx) * Math.min(1, dt * 9); camX += (sx * .55 - camX) * Math.min(1, dt * 5);
+      S = Math.min(W * .34, H * .72); hor = H * .32; camH = (H * .8 - hor) * SLEDZ / S;
+      const [SX, SY] = P(sx, 0, SLEDZ);
+      for (const o of objs) { const rel = o.z - d; if (rel > SLEDZ) break; if (o.done) continue; o.done = 1;
+        if (o.k === 'gate') { const idx = Math.max(0, Math.min(2, Math.round(sx / 2.4) + 1)), given = o.ch[idx], ans = o.a * o.b, ok = given === ans;
+          wpLog.push({ place: 'Sled Run', text: `${o.a} × ${o.b}`, answer: ans, given, ok }); gi++;
+          if (ok) { right++; wpCoins += WP_COINS; left += SLED_SECS; boost = 1.3; say(`✅ Yes! ${o.a} × ${o.b} = ${ans}`, 1); floats.push({ x: SX, y: SY - S * .6, text: `+${WP_COINS} coins`, life: 1.3 }); puff(SX, SY - S * .3, 22, '#FFD23C'); }
+          else { crash = 1.5; say(`💥 Oops! ${o.a} × ${o.b} = ${ans}`, 0, 2.4); puff(SX, SY - S * .1, 40); }
+          saveResult(); }
+        else if (o.k === 'rock' || o.k === 'snowman') { if (Math.abs(o.x - sx) < 1.15) { bump = .8; v *= .4; puff(SX, SY - S * .1, 26); floats.push({ x: SX, y: SY - S * .6, text: o.k === 'rock' ? 'Bonk! 🪨' : 'Oops! ⛄', life: 1 }); } }
+        else if (o.k === 'gift' || o.k === 'flake') { if (Math.abs(o.x - sx) < 1.2) { o.got = 1; gifts++; floats.push({ x: SX, y: SY - S * .6, text: o.k === 'gift' ? '+1 🎁' : '+1 ❄️', life: 1 }); } }
+        else if (o.k === 'finish') { endT = t; say(right === SLED_N ? '🏆 Perfect run!' : `🏁 ${right} of ${SLED_N}!`, 1, 9); puff(SX, SY - S, 50, '#FFD23C'); } }
+      if (endT && t - endT > 1.8) return sledEnd();
+      // sky, mountains, snow
+      let g = ctx.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, '#93aec6'); g.addColorStop(1, '#e8eff5'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, hor + 1);
+      const px = -camX * 5;
+      for (const [fx, fh, fw, c] of [[.12, .17, .2, '#b4c5d6'], [.45, .23, .26, '#a9bccf'], [.8, .15, .22, '#b4c5d6'], [1.05, .2, .2, '#a9bccf'], [-.15, .14, .2, '#a9bccf']]) {
+        const x = fx * W + px, h = fh * H, w = fw * W; tri(x - w, hor + 1, x, hor - h, x + w, hor + 1, c);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - w * .3, hor - h * .7); ctx.lineTo(x, hor - h); ctx.lineTo(x + w * .3, hor - h * .7); ctx.lineTo(x + w * .12, hor - h * .62); ctx.lineTo(x, hor - h * .72); ctx.lineTo(x - w * .14, hor - h * .63); ctx.fill(); }
+      g = ctx.createLinearGradient(0, hor, 0, H); g.addColorStop(0, '#dfe9f0'); g.addColorStop(1, '#f2f7fa'); ctx.fillStyle = g; ctx.fillRect(0, hor, W, H - hor);
+      const [a0, b0] = P(-5.6, 0, 1.2), [a1, b1] = P(-5.6, 0, FAR), [c1] = P(5.6, 0, FAR), [c0] = P(5.6, 0, 1.2);
+      g = ctx.createLinearGradient(0, hor, 0, H); g.addColorStop(0, '#eef4f8'); g.addColorStop(1, '#ffffff'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); ctx.lineTo(c1, b1); ctx.lineTo(c0, b0); ctx.fill();
+      for (let n = 0; n < 34; n++) { const z = n * 5 + 5 - (d % 5); if (z < 1.3) continue; const [x0, y] = P(-5.6, 0, z), [x1] = P(5.6, 0, z); ctx.strokeStyle = `rgba(150,180,205,${.4 * Math.min(1, 12 / z)})`; ctx.lineWidth = Math.max(1, S / z * .04); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(160,190,215,.55)'; ctx.lineWidth = 2; for (const L of LANES) for (const k of [-.7, .7]) { const [x0, y0] = P(L + k, 0, 1.3), [x1, y1] = P(L + k, 0, FAR); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+      ctx.strokeStyle = '#c3d3e0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a0, b0); ctx.lineTo(a1, b1); ctx.moveTo(c0, b0); ctx.lineTo(c1, b1); ctx.stroke();
+      // objects, far to near; the sled goes in front of anything behind it
+      const vis = []; for (const o of objs) { const z = o.z - d; if (z > FAR) break; if (z > 1.1) vis.push([o, z]); }
+      let sledDrawn = false; for (let i = vis.length - 1; i >= 0; i--) { const [o, z] = vis[i]; if (!sledDrawn && z < SLEDZ) { drawSled(); sledDrawn = true; } drawObj(o, z); } if (!sledDrawn) drawSled();
+      for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; ctx.globalAlpha = Math.min(1, p.life * 2); circ(p.x, p.y, p.r, p.c); } ctx.globalAlpha = 1;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.life -= dt; if (f.life <= 0) { floats.splice(i, 1); continue; } f.y -= 50 * dt; ctx.globalAlpha = Math.min(1, f.life * 2); ctx.font = '900 26px system-ui, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = '#1E2A33'; ctx.fillText(f.text, f.x, f.y); } ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff'; for (const f of flakes) { f[1] = (f[1] + dt * .08 * f[2]) % 1; const x = ((f[0] + Math.sin(t * .6 + f[3]) * .02 - camX * .01) % 1 + 1) % 1; ctx.globalAlpha = .85; ctx.beginPath(); ctx.arc(x * W, f[1] * H, f[3], 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+      if (cd > 0) { const n = Math.ceil(cd - .4); ctx.font = `900 ${Math.round(H * .16)}px system-ui, sans-serif`; ctx.lineWidth = 10; ctx.strokeStyle = '#fff'; const txt = n > 0 ? String(n) : 'GO!'; ctx.strokeText(txt, W / 2, H * .5); ctx.fillStyle = n > 0 ? '#2F6FDF' : '#23A866'; ctx.fillText(txt, W / 2, H * .5); }
+      // question banner + info
+      const showMsg = msg && t < msg.until, cur = gates[gi];
+      const qt = cd > .4 && !showMsg ? 'Steer into the right answer! 🛷' : showMsg ? msg.text : cur ? `${cur.a} × ${cur.b} = ?` : '🏁';
+      if (qt !== lastQ) { Q.textContent = qt; Q.style.color = showMsg ? (msg.good ? '#1E8A4C' : '#B3261E') : '#1E2A33'; lastQ = qt; }
+      const it = `🛷 Gate ${Math.min(gi + 1, SLED_N)} of ${SLED_N} · ✅ ${right}` + (gifts ? ` · ${XM ? '🎁' : '❄️'} ${gifts}` : '');
+      if (it !== lastI) { INFO.textContent = it; lastI = it; }
+      requestAnimationFrame(frame);
+    }
+    function sledEnd() {
+      box.classList.remove('show'); window.removeEventListener('keydown', key, true); window.removeEventListener('resize', fit); cv.removeEventListener('pointerdown', tap);
+      window.__noRender = false; sledDone = true; if (room) room.skip = 1;
+      const perfect = right === SLED_N; if (perfect) wpCoins += WP_PERFECT;
+      saveResult();
+      $('miWhead').textContent = perfect ? '🏆 Perfect sled run!' : '🛷 Sled run done!';
+      $('miWtext').textContent = `You steered into ${right} of ${SLED_N} right answers · +${right * WP_COINS + (perfect ? WP_PERFECT : 0)} coins` + (gifts ? ` · ${XM ? '🎁' : '❄️'} ${gifts} collected` : '') + '!';
+      $('miWstars').textContent = '★'.repeat(right) + '☆'.repeat(SLED_N - right);
+      $('miWsled').style.display = 'none'; $('miWgo').style.display = ''; $('miWgo').textContent = 'Keep flying! 🐦'; $('miWno').style.display = 'none'; $('miW').classList.add('show'); wp = 'end';
+    }
+    window.__sledInfo = () => ({ gi, lane, gates: gates.map(g => [g.a * g.b, g.ch]), d, right });
+    requestAnimationFrame(frame);
+  }
   // watch for the pigeon (or Pigeon Person) going inside a special place
   (function watch() {
     const G = window.__game, rooms = window.__ROOMS || [];
-    if (WP_ON && G && G.P && !over && !window.__paused && document.body.classList.contains('playing')) {
+    if ((WP_ON || SLED_ON) && G && G.P && !over && !window.__paused && document.body.classList.contains('playing')) {
       const P = G.P;
-      [...rooms, ...(window.__WPSPOTS || [])].forEach((r, i) => { r.id = r.theme + ':' + Math.round(r.x0) + ':' + Math.round(r.z0); if (!r.theme || done[r.id]) return;
+      [...rooms, ...(window.__WPSPOTS || [])].forEach((r, i) => { r.id = r.theme + ':' + Math.round(r.x0) + ':' + Math.round(r.z0); if (!r.theme || (done[r.id] || !WP_ON) && !sledHere(r)) return;
         const inside = P.x > r.x0 + 1 && P.x < r.x1 - 1 && P.z > r.z0 + 1 && P.z < r.z1 - 1 && P.y < (r.ymax || r.H);
         if (!inside) { r.skip = 0; return; } if (!r.skip) wpStart(r); });
     }

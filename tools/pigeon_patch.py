@@ -295,7 +295,7 @@ js = r"""
     }, ok ? 1100 : 2400);
   }
   // ---- 🛷 Sled Run (Winter / Christmas only): land on top of Mt. Pigeon, sled down and steer into the right × answer
-  const SEASON = String(ticket.season || '').toLowerCase(), SLED_ON = /^(winter|christmas)$/.test(SEASON), SLED_N = 10, SLED_SECS = 5;
+  const SEASON = String(ticket.season || '').toLowerCase(), SLED_ON = /^(winter|christmas)$/.test(SEASON), SLED_N = 10;   // no extra flight time from the sled (teacher's choice)
   let sledDone = false;
   const sledHere = r => SLED_ON && r && r.theme === 'mountain' && !sledDone;
   function sledFacts() { const seen = new Set(), out = []; while (out.length < SLED_N) { const a = R(1, 12), b = R(1, 12), k = Math.min(a, b) + 'x' + Math.max(a, b); if (seen.has(k)) continue; seen.add(k); out.push([a, b]); } return out; }
@@ -383,7 +383,7 @@ js = r"""
       for (const o of objs) { const rel = o.z - d; if (rel > SLEDZ) break; if (o.done) continue; o.done = 1;
         if (o.k === 'gate') { const idx = Math.max(0, Math.min(2, Math.round(sx / 2.4) + 1)), given = o.ch[idx], ans = o.a * o.b, ok = given === ans;
           wpLog.push({ place: 'Sled Run', text: `${o.a} × ${o.b}`, answer: ans, given, ok }); gi++;
-          if (ok) { right++; wpCoins += WP_COINS; left += SLED_SECS; boost = 1.3; say(`✅ Yes! ${o.a} × ${o.b} = ${ans}`, 1); floats.push({ x: SX, y: SY - S * .6, text: `+${WP_COINS} coins`, life: 1.3 }); puff(SX, SY - S * .3, 22, '#FFD23C'); }
+          if (ok) { right++; wpCoins += WP_COINS; boost = 1.3; say(`✅ Yes! ${o.a} × ${o.b} = ${ans}`, 1); floats.push({ x: SX, y: SY - S * .6, text: `+${WP_COINS} coins`, life: 1.3 }); puff(SX, SY - S * .3, 22, '#FFD23C'); }
           else { crash = 1.5; say(`💥 Oops! ${o.a} × ${o.b} = ${ans}`, 0, 2.4); puff(SX, SY - S * .1, 40); }
           saveResult(); }
         else if (o.k === 'rock' || o.k === 'snowman') { if (Math.abs(o.x - sx) < 1.15) { bump = .8; v *= .4; puff(SX, SY - S * .1, 26); floats.push({ x: SX, y: SY - S * .6, text: o.k === 'rock' ? 'Bonk! 🪨' : 'Oops! ⛄', life: 1 }); } }

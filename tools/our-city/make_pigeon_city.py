@@ -1296,19 +1296,28 @@ let dy=yaw-g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));g.rotation.y+=d
 legs.forEach((l,k)=>l.rotation.x=Math.sin(ph+(k===0||k===3?0:Math.PI))*.35);trunk.forEach((t,k)=>{t.rotation.x=.12+Math.sin(ph*.5+k*.6)*.18;t.rotation.z=Math.sin(ph*.35+k)*.12});tail.rotation.z=Math.sin(ph*1.3)*.4;head.rotation.y=Math.sin(ph*.25)*.15})}
 
 const WATER2=new T.Mat({color:new Pt('#3fd0e6')});
+// winter / Christmas: the pools freeze into ice rinks with skaters
+const ICEMAT=new Be({color:new Pt('#dff1fb')});
+function rinkBoards(x0,z0,x1,z1){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;
+for(const[a,b,ww,dd]of[[cx,z0,w,.15],[cx,z1,w,.15],[x0,cz,.15,d],[x1,cz,.15,d]]){box(ww,.9,dd,'#ffffff',a,.97,b);box(ww+.02,.12,dd+.02,'#e8282d',a,1.45,b)}
+const ln=(a,b,ww,dd,c)=>box(ww,.02,dd,c,a,.535,b);w>d?(ln(cx,cz,.25,d-.4,'#e8282d'),ln(cx-w/4,cz,.18,d-.4,'#2f6fdf'),ln(cx+w/4,cz,.18,d-.4,'#2f6fdf')):(ln(cx,cz,w-.4,.25,'#e8282d'),ln(cx,cz-d/4,w-.4,.18,'#2f6fdf'),ln(cx,cz+d/4,w-.4,.18,'#2f6fdf'));
+const n=Math.max(2,Math.min(9,Math.round(w*d/45))),rx=Math.max(.6,w/2-1.2),rz=Math.max(.6,d/2-1.2);
+for(let k=0;k<n;k++){const p=person(['#e8282d','#2f6fdf','#ffd23c','#7fd38a','#ff7ac8','#ffffff'][k%6]);const hat=new T.Mesh(new T.Sph(.24,8,6,0,6.3,0,1.6),mat(['#2f6fdf','#e8282d','#ffffff'][k%3]));hat.position.y=1.72;p.g.add(hat);p.g.scale.setScalar(.85);
+ const kid=k%3===2;kid&&p.g.scale.setScalar(.6);const sp=(.35+rnd()*.3)*(k%2?-1:1),o=k/n*Math.PI*2,rr=.55+rnd()*.4;let t=rnd()*9;
+ LIVE.push(dt=>{t+=dt;const a=t*sp+o;p.g.position.set(cx+Math.cos(a)*rx*rr,.54,cz+Math.sin(a)*rz*rr);p.g.rotation.y=-a+(sp>0?0:Math.PI);const sw=Math.sin(t*3+o)*.45;p.legs[0].rotation.x=sw;p.legs[1].rotation.x=-sw;p.arms[0].rotation.z=.5;p.arms[1].rotation.z=-.5;p.g.rotation.z=Math.sin(t*3+o)*.08})}}
 function poolBase(x0,z0,x1,z1,deck){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;box(w,.5,d,'#e9e4d6',cx,.25,cz);
-const wt=new T.Mesh(new Hn(w-2*deck,d-2*deck),WATER2);wt.rotation.x=-Math.PI/2;wt.position.set(cx,.52,cz);$t.add(wt);
-for(let k=1;k<Math.floor((w-2*deck)/2.5);k++)box(.12,.02,d-2*deck-1,'#ffffff',x0+deck+k*2.5,.54,cz)}
+const ICY=!!window.__SEASON,wt=new T.Mesh(new Hn(w-2*deck,d-2*deck),ICY?ICEMAT:WATER2);wt.rotation.x=-Math.PI/2;wt.position.set(cx,.52,cz);$t.add(wt);
+if(ICY){rinkBoards(x0+deck,z0+deck,x1-deck,z1-deck);return}for(let k=1;k<Math.floor((w-2*deck)/2.5);k++)box(.12,.02,d-2*deck-1,'#ffffff',x0+deck+k*2.5,.54,cz)}
 function floats(x0,z0,x1,z1,n){for(let k=0;k<n;k++){const r=new T.Mesh(new Vo(.5,.2,8,16),mat(['#ff5a5a','#ffd23c','#5ac8ff','#7fe08a'][k%4]));r.rotation.x=Math.PI/2;$t.add(r);
 const ox=x0+1+rnd()*(x1-x0-2),oz=z0+1+rnd()*(z1-z0-2),ph=rnd()*6;let t=0;LIVE.push(dt=>{t+=dt;r.position.set(ox+Math.sin(t*.3+ph)*.8,.62+Math.sin(t*2+ph)*.06,oz+Math.cos(t*.25+ph)*.8)})}}
 function umbrella(x,z,c){const p=new T.Mesh(new T.Cyl(.06,.06,2.4,6),mat('#ffffff'));p.position.set(x,1.7,z);$t.add(p);const u=new T.Mesh(new T.Cone(1.4,.7,10),mat(c));u.position.set(x,3,z);$t.add(u);box(.7,.15,1.8,'#ffffff',x+1.1,.75,z)}
-function pool(x,z,w,d){poolBase(x,z,x+w,z+d,2.2);floats(x+2.2,z+2.2,x+w-2.2,z+d-2.2,Math.max(2,Math.round(w*d/120)));
+function pool(x,z,w,d){poolBase(x,z,x+w,z+d,2.2);if(window.__SEASON){benchHut(x+1.1,z+1.1);return}floats(x+2.2,z+2.2,x+w-2.2,z+d-2.2,Math.max(2,Math.round(w*d/120)));
 umbrella(x+1.1,z+1.1,'#ff5a5a');umbrella(x+w-1.1,z+d-1.1,'#ffd23c')}
 function slidePath(pts,c){for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const g=new T.Group();g.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);g.lookAt(b[0],b[1],b[2]);
 const m=new T.Mesh(new T.Cyl(.75,.75,L+.15,12,1,!0,Math.PI*.15,Math.PI*1.7),mat(c));m.material.side=2;m.rotation.x=Math.PI/2;m.rotation.y=Math.PI;g.add(m);$t.add(g)}}
 function along(pts){const seg=[];let tot=0;for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);seg.push([a,b,L,tot]);tot+=L}
 return[tot,s=>{for(const[a,b,L,o]of seg)if(s<=o+L){const t=(s-o)/L;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}const e=pts[pts.length-1];return e}]}
-function waterpark(x,z,w,d){const py=z+d*.48;poolBase(x,py-2.2+2.2,x+w,z+d,2.2);box(w,.5,d*.48,'#e9e4d6',x+w/2,.25,z+d*.24);floats(x+2.2,py+2.2,x+w-2.2,z+d-2.2,5);
+function waterpark(x,z,w,d){const py=z+d*.48;poolBase(x,py-2.2+2.2,x+w,z+d,2.2);box(w,.5,d*.48,'#e9e4d6',x+w/2,.25,z+d*.24);window.__SEASON||floats(x+2.2,py+2.2,x+w-2.2,z+d-2.2,5);
 const tx=x+w*.3,tz=z+6,H=12;for(const[a,b]of[[-2.6,-2.6],[2.6,-2.6],[-2.6,2.6],[2.6,2.6]])box(.5,H,.5,'#ff8a3c',tx+a,H/2,tz+b);box(6,.6,6,'#ffd23c',tx,H,tz);
 for(const[a,b,ww,dd]of[[0,-3,6,.15],[0,3,6,.15],[-3,0,.15,6]])box(ww,1.1,dd,'#ffffff',tx+a,H+.85,tz+b);const rf=new T.Mesh(new T.Cone(4.6,2.4,4),mat('#5ac8ff'));rf.rotation.y=Math.PI/4;rf.position.set(tx,H+4.6,tz);$t.add(rf);
 for(const[a,b]of[[-2.6,-2.6],[2.6,-2.6],[-2.6,2.6],[2.6,2.6]])box(.25,3.4,.25,'#ff8a3c',tx+a,H+1.7,tz+b);
@@ -1321,8 +1330,9 @@ const hd=new T.Mesh(new T.Sph(.25,10,8),mat('#f1c7a0'));hd.position.y=.45;rider.
 const bx=x+w*.78,bz=z+7;for(const[a,b]of[[-2,-2],[2,-2],[-2,2],[2,2]])box(.4,8,.4,'#5ac8ff',bx+a,4,bz+b);box(4.8,.4,4.8,'#5ac8ff',bx,8,bz);
 const bk=pivot($t,bx,9.6,bz);const bucket=new T.Mesh(new T.Cyl(1.5,1.1,2,14),mat('#ffd23c'));bucket.position.y=.6;bk.add(bucket);
 const fall=new T.Mesh(new T.Cyl(1.2,2,8,14),new T.Mat({color:new Pt('#9fe6ff'),transparent:!0,opacity:.6}));fall.position.set(bx+1.6,4.4,bz);fall.visible=!1;$t.add(fall);
-for(let k=0;k<6;k++){const j=new T.Mesh(new T.Sph(.25,8,6),new T.Mat({color:new Pt('#bff0ff'),transparent:!0,opacity:.8}));$t.add(j);const ox=x+3+rnd()*(w-6),oz=z+11+rnd()*(d*.48-13);let t=rnd()*3;LIVE.push(dt=>{t=(t+dt)%1.6;j.position.set(ox,.5+Math.sin(t/1.6*Math.PI)*3,oz)})}
-let bt=0;LIVE.push(dt=>{bt=(bt+dt)%9;const tip=bt>7?Math.sin((bt-7)/2*Math.PI)*2:0;bk.rotation.z=-tip;fall.visible=bt>7.4&&bt<8.6})}
+for(let k=0;k<(window.__SEASON?0:6);k++){const j=new T.Mesh(new T.Sph(.25,8,6),new T.Mat({color:new Pt('#bff0ff'),transparent:!0,opacity:.8}));$t.add(j);const ox=x+3+rnd()*(w-6),oz=z+11+rnd()*(d*.48-13);let t=rnd()*3;LIVE.push(dt=>{t=(t+dt)%1.6;j.position.set(ox,.5+Math.sin(t/1.6*Math.PI)*3,oz)})}
+let bt=0;LIVE.push(dt=>{bt=(bt+dt)%9;const tip=bt>7?Math.sin((bt-7)/2*Math.PI)*2:0;bk.rotation.z=-tip;fall.visible=!window.__SEASON&&bt>7.4&&bt<8.6})}
+function benchHut(x,z){box(1.6,.45,.5,'#8a5a3a',x,.75,z);box(1.6,.5,.12,'#8a5a3a',x,1.15,z-.22)}
 function plane(cx,cz,h,az,x0,z0,x1,z1){const g=new T.Group();const add=(geo,c,px,py,pz)=>{const m=new T.Mesh(geo,mat(c));m.position.set(px,py,pz);g.add(m);return m};
 const len=az?z1-z0:x1-x0;box(az?6:len-6,.06,az?len-6:6,'#3a3f48',(x0+x1)/2,h+.03,(z0+z1)/2);for(let k=-len/2+6;k<len/2-6;k+=6)box(az?.4:3,.07,az?3:.4,'#ffffff',az?(x0+x1)/2:(x0+x1)/2+k,h+.04,az?(z0+z1)/2+k:(z0+z1)/2);
 const y=h+3.4;add(new T.Cyl(2,2,26,18),'#ffffff',0,y,0).rotation.x=Math.PI/2;const no=add(new T.Sph(2,18,14),'#ffffff',0,y,13);no.scale.set(1,1,1.7);
@@ -1789,6 +1799,7 @@ SEASON_JS = "<script>window.__SEASON=(()=>{try{const q=new URLSearchParams(locat
 rep('<title>Pigeon Pigeon</title>', '<title>Pigeon Pigeon</title>' + SEASON_JS)
 rep('horizon:{value:new Pt(13229032)},zenith:{value:new Pt(5214166)}', 'horizon:{value:new Pt(window.__SEASON?14541034:13229032)},zenith:{value:new Pt(window.__SEASON?10466246:5214166)}')
 rep('</body>', '<script>window.__SEASON&&document.querySelectorAll(".seaSnk").forEach(e=>e.textContent=window.__SEASON==="christmas"?"Collect 🎁 presents outside the shops. Merry Christmas, RomaCity! 🎄":"Collect warm winter treats outside the shops. Stay cosy! ☃️")</script></body>')
+rep('ie=JSON.parse(document.getElementById("city").textContent)', 'ie=JSON.parse(window.__SEASON?document.getElementById("city").textContent.replace(/"Pool"/g,\'"Ice Rink"\'):document.getElementById("city").textContent)')
 rep('var cf=new Pt(13229032);', 'var cf=new Pt(window.__SEASON?14412778:13229032);')
 rep('Building the neighbourhood…', 'Building RomaCity…')
 rep('<div class="ko">Sinsa → Gangnam, Seoul</div>', '<div class="ko">RomaCity · designed by our class</div>', 2)

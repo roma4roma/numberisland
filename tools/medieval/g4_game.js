@@ -37,16 +37,18 @@ bake(STATIC);
 for (const k of KNIGHTS) k.y = H(LISTS.x, LISTS.z);
 
 // ---------- labels ----------
-function labelSprite(text, big) {
-  const cv = document.createElement('canvas'), k = cv.getContext('2d'), fs = 44; k.font = `700 ${fs}px Georgia, "Times New Roman", serif`; const w = Math.ceil(k.measureText(text).width) + 40;
-  cv.width = w; cv.height = fs + 30; k.font = `700 ${fs}px Georgia, "Times New Roman", serif`; k.fillStyle = 'rgba(250,240,214,.94)'; k.strokeStyle = big ? '#8a2a1a' : '#6a4a2a'; k.lineWidth = 5;
+function labelSprite(text, big, done) {
+  if (done) text = '✓ ' + text; const cv = document.createElement('canvas'), k = cv.getContext('2d'), fs = 44; k.font = `700 ${fs}px Georgia, "Times New Roman", serif`; const w = Math.ceil(k.measureText(text).width) + 40;
+  cv.width = w; cv.height = fs + 30; k.font = `700 ${fs}px Georgia, "Times New Roman", serif`; k.fillStyle = done ? 'rgba(214,240,196,.95)' : 'rgba(250,240,214,.94)'; k.strokeStyle = done ? '#2e7a3e' : big ? '#8a2a1a' : '#6a4a2a'; k.lineWidth = done ? 7 : 5;
   const r = 16; k.beginPath(); k.moveTo(r, 3); k.arcTo(w - 3, 3, w - 3, cv.height - 3, r); k.arcTo(w - 3, cv.height - 3, 3, cv.height - 3, r); k.arcTo(3, cv.height - 3, 3, 3, r); k.arcTo(3, 3, w - 3, 3, r); k.fill(); k.stroke();
-  k.fillStyle = '#3a2412'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(text, w / 2, cv.height / 2 + 2);
+  k.fillStyle = done ? '#1f5a2c' : '#3a2412'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(text, w / 2, cv.height / 2 + 2);
   const t = new THREE.CanvasTexture(cv);  t.anisotropy = 4;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.renderOrder = 10; s.userData.ar = w / cv.height; scene.add(s); return s;
 }
 const BIG = /Keep|Parish Church|Windmill|Tournament|Water Mill|Field|Forest|Pasture|Manor House/;
-PLACES.forEach(p => { p.big = BIG.test(p.n); p.s = labelSprite(p.n, p.big); p.s.position.set(p.x, p.y, p.z); });
+PLACES.forEach(p => { p.big = BIG.test(p.n); p.s = labelSprite(p.n, p.big); p.s.position.set(p.x, p.y, p.z); p.minH = p.big ? 4.2 : 3; });
+// a found place's sign turns green with a tick
+function markFound(p) { const old = p.s; p.s = labelSprite(p.n, p.big, true); p.s.position.copy(old.position); p.s.scale.copy(old.scale); scene.remove(old); old.material.map.dispose(); old.material.dispose(); }
 
 // ---------- food to collect ----------
 const FOOD = [];

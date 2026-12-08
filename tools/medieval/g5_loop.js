@@ -49,7 +49,9 @@ function loop(now) {
   if (playing) { updateBird(dt, T);
     if (mode === 'hunt') { timeLeft -= dt; if (timeLeft <= 0) { playing = false; $('endB').textContent = `You collected ${foodGot} food and discovered ${seen.size} of ${PLACES.length} places.`; $('end').classList.add('show'); } }
     for (const f of FOOD) if (!f.got && Math.hypot(f.x - B.x, f.z - B.z) < 2.2 && Math.abs(f.y - B.y) < 2.2) { f.got = true; f.g.visible = false; foodGot++; if (mode === 'hunt') timeLeft += 5; toast((FOODT.find(q => q[0] === f.k)[1]) + '!' + (mode === 'hunt' ? '  +5 s' : '')); }
-    for (const p of PLACES) if (!seen.has(p.n) && Math.hypot(p.x - B.x, p.z - B.z) < p.r && Math.abs(B.y - p.y) < 70) { seen.add(p.n); showFact(p); }
+    // fly THROUGH a place's sign to read about it
+    for (const p of PLACES) { if (seen.has(p.n)) continue; const hw = Math.max(1.6, p.minH * p.s.userData.ar / 2 + .6), hh = p.minH / 2 + .9;
+      if (Math.abs(F.y - p.y) < hh && Math.hypot(p.x - F.x, p.z - F.z) < hw) { seen.add(p.n); markFound(p); showFact(p); toast('📜 ' + p.n); } }
   } else { bird.position.set(F.x, F.y, F.z); bird.rotation.set(0, F.yaw, 0); wingR.rotation.z = -1.2; wingL.rotation.z = 1.2; }
   updateCam(dt, false); factTick(dt); if (frame % 6 === 0) hud();
   for (const f of LIVE) f(T, dt);
@@ -61,7 +63,7 @@ function loop(now) {
   for (const g of GLOWS) g.material.color.setHSL(.07, 1, .5 + Math.sin(T * 9) * .08);
   smokeTick(T);
   for (const f of FOOD) if (!f.got) { f.g.rotation.y = T * 1.6 + f.ph; f.g.position.y = f.y + Math.sin(T * 2.5 + f.ph) * .25; }
-  const cp = camera.position; for (const p of PLACES) { const d = cp.distanceTo(p.s.position), show = d < (p.big ? 520 : 150) && d > 7; p.s.visible = show; if (show) { const k = clamp(d * (p.big ? .052 : .042), .5, p.big ? 22 : 7); p.s.scale.set(k * p.s.userData.ar, k, 1); p.s.material.opacity = clamp((p.big ? 520 : 150) - d, 0, 40) / 40; } }
+  const cp = camera.position; for (const p of PLACES) { const d = cp.distanceTo(p.s.position), show = d < (p.big ? 520 : 150) && d > 1.2; p.s.visible = show; if (show) { const k = clamp(d * (p.big ? .052 : .042), p.minH, p.big ? 22 : 9); p.s.scale.set(k * p.s.userData.ar, k, 1); p.s.material.opacity = Math.min(clamp((p.big ? 520 : 150) - d, 0, 40) / 40, clamp((d - 1.2) / 7, .15, 1)); } }
   if (frame % 3 === 0) drawMap($('mini'), false);
   renderer.render(scene, camera); requestAnimationFrame(loop);
 }

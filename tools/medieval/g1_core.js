@@ -8,7 +8,7 @@ const scene = new THREE.Scene();
 const SKY = new THREE.Color('#d6e4ec');
 { const cv = document.createElement('canvas'); cv.width = 2; cv.height = 256; const k = cv.getContext('2d'), g = k.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#6fa3d6'); g.addColorStop(.55, '#a9cbea'); g.addColorStop(1, '#dfe9ee'); k.fillStyle = g; k.fillRect(0, 0, 2, 256); scene.background = new THREE.CanvasTexture(cv); }
 scene.fog = new THREE.Fog(SKY, 220, 760);
-const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2000);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2000);
 scene.add(new THREE.HemisphereLight('#dde8f2', '#5f6e44', 0.62));
 const sun = new THREE.DirectionalLight('#fff1d6', 0.85); sun.position.set(-0.5, 1, 0.35); scene.add(sun);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }

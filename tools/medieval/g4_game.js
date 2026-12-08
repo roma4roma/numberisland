@@ -56,12 +56,12 @@ function foodModel(k) { const g = new THREE.Group();
   else if (k === 'apple') { part(G.sph, '#d2342a', 0, 0, 0, .6, .58, .6, g); part(G.cyl8, '#5a3a24', 0, .65, 0, .05, .3, .05, g); part(G.sph, '#4a8a2a', .2, .7, 0, .22, .07, .12, g); }
   else if (k === 'cheese') { part(G.cyl, '#f0c64a', 0, 0, 0, .75, .5, .75, g); part(G.cyl, '#d8a83a', 0, .26, 0, .7, .02, .7, g); }
   else { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; part(G.cyl8, '#e2c25a', Math.cos(a) * .18, .2, Math.sin(a) * .18, .05, 1.4, .05, g, 0, Math.cos(a) * .15, Math.sin(a) * .15); part(G.sph, '#d6b04a', Math.cos(a) * .28, .95, Math.sin(a) * .28, .09, .22, .09, g); } part(G.cyl, '#a8823a', 0, .1, 0, .24, .16, .24, g); }
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, .06, 6, 24), MB('#ffe27a')); ring.rotation.x = Math.PI / 2; ring.position.y = -.7; g.add(ring); g.scale.setScalar(1.15); scene.add(g); return g; }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, .06, 6, 24), MB('#ffe27a')); ring.rotation.x = Math.PI / 2; ring.position.y = -.7; g.add(ring); g.scale.setScalar(.6); scene.add(g); return g; }
 function spawnFood() {
   const spots = []; let tries = 0;
   while (spots.length < 52 && tries++ < 5000) { const x = rr(-240, 330), z = rr(-260, 300); const dv = Math.hypot(x - VIL.x, z - VIL.z);
     if ((roadD(x, z) > 9 && dv > 60) || riverD(x, z) < RIVER_W + 2 || waterY(x, z) > -50 || COL.some(b => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1) || spots.some(([a, b]) => Math.hypot(a - x, b - z) < 24)) continue;
-    spots.push([x, z, H(x, z) + 1.4]); }
+    spots.push([x, z, H(x, z) + 1.1]); }
   // some up high: castle towers, keep, church tower, windmill
   CASTLE.towers.forEach(([x, z], i) => { if (i % 2 === 0) spots.push([CAS.x + x, CAS.z + z, CAS_TOP + 15.5]); });
   spots.push([CH.tower[0], CH.tower[2], CH.tower[1] + 1.8]); spots.push([MILLHILL.x, MILLHILL.z, H(MILLHILL.x, MILLHILL.z) + 15.5]);
@@ -70,57 +70,80 @@ function spawnFood() {
 }
 spawnFood();
 
-// ---------- the pigeon ----------
-const bird = new THREE.Group(); scene.add(bird); const BODY = new THREE.Group(); bird.add(BODY);
-part(G.sph, '#8d97a3', 0, 0, 0, .55, .48, .85, BODY); part(G.sph, '#a9b1ba', 0, -.12, -.1, .45, .35, .6, BODY);
-part(G.sph, '#5f8f7a', 0, .25, -.55, .38, .34, .32, BODY); part(G.sph, '#7d5f8f', 0, .22, -.62, .3, .26, .2, BODY);
-part(G.sph, '#7f8a96', 0, .55, -.8, .3, .3, .3, BODY); part(G.cone, '#3a3a3a', 0, .5, -1.12, .06, .22, .06, BODY, 0, -Math.PI / 2);
-for (const s of [-1, 1]) { part(G.sph, '#f08a24', s * .18, .62, -.98, .07, .07, .07, BODY); part(G.sph, '#111', s * .2, .63, -1.0, .035, .035, .035, BODY); }
-part(G.box, '#4f5862', 0, .05, .95, .5, .08, .55, BODY, 0, -.15);
-const WINGS = [1, -1].map(s => { const w = new THREE.Group(); w.position.set(s * .38, .2, -.1); BODY.add(w); part(G.sph, '#8b95a1', s * .6, 0, .1, .7, .07, .42, w); part(G.sph, '#5d6772', s * 1.15, -.01, .3, .45, .06, .38, w, s * .5); for (const k of [.45, .75]) part(G.box, '#3a424a', s * k, .03, .25, .12, .02, .4, w); return w; });
-const FEET = [1, -1].map(s => part(G.box, '#d86a6a', s * .15, -.5, .1, .08, .3, .08, BODY));
-BODY.scale.setScalar(1.1);
-const B = { x: 0, y: 0, z: 0, yaw: Math.PI / 2, vy: 0, spd: 0, fly: false, bank: 0, flap: 0 };
-function perchStart() { B.x = VIL.x + 4; B.z = VIL.z + 8; B.y = H(B.x, B.z) + .5; B.yaw = Math.PI / 4; B.fly = false; B.spd = 0; B.vy = 0; }
-perchStart();
-const KEY = {};
-const KMAP = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'n', s: 'n', S: 'n', ' ': 'f', Shift: 'slow' };
-addEventListener('keydown', e => { const k = KMAP[e.key]; if (k) { KEY[k] = true; e.preventDefault(); } if (e.key === 'm' || e.key === 'M') toggleMap(); });
-addEventListener('keyup', e => { const k = KMAP[e.key]; if (k) KEY[k] = false; });
-document.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k; const on = e => { KEY[k] = true; e.preventDefault(); }, off = e => { KEY[k] = false; e.preventDefault(); };
-  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
-function surfaceAt(x, z, y) { // highest thing to stand on below y
+// ---------- the pigeon (same model and flying as Pigeon Pigeon) ----------
+const bird = new THREE.Group(), wingR = new THREE.Group(), wingL = new THREE.Group();
+{ const grey = M('#8f97a3'), dark = M('#4d535c'), light = M('#b4bcc5'), neck = new THREE.MeshLambertMaterial({ color: '#5f8a6e', emissive: '#3a205a', emissiveIntensity: .4 }), orange = M('#e0772f');
+  const add = (geo, m, x, y, z, sx, sy, sz) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (sx) o.scale.set(sx, sy, sz); bird.add(o); return o; };
+  add(new THREE.SphereGeometry(.5, 16, 12), grey, 0, 0, 0, .85, .8, 1.35);
+  add(new THREE.SphereGeometry(.42, 14, 10), light, 0, -.08, .28, .9, .85, 1);
+  add(new THREE.SphereGeometry(.3, 14, 10), neck, 0, .22, .52);
+  add(new THREE.SphereGeometry(.24, 14, 10), grey, 0, .42, .72);
+  add(new THREE.ConeGeometry(.06, .22, 8), dark, 0, .38, .98).rotation.x = Math.PI / 2;
+  add(new THREE.SphereGeometry(.05, 8, 6), light, 0, .42, .9);
+  for (const u of [-1, 1]) { add(new THREE.SphereGeometry(.055, 8, 6), orange, .16 * u, .47, .82); add(new THREE.SphereGeometry(.028, 6, 4), MB('#000000'), .19 * u, .48, .84); add(new THREE.CylinderGeometry(.03, .03, .3, 6), orange, .12 * u, -.48, .05); }
+  add(new THREE.BoxGeometry(.5, .06, .6), dark, 0, .02, -.85);
+  for (const [w, p] of [[wingR, 1], [wingL, -1]]) { const b = (x, y, z, sx, sy, sz, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x, y, z); w.add(o); };
+    b(.62 * p, 0, 0, 1.25, .06, .62, grey); b(.45 * p, .01, -.05, .5, .07, .08, dark); b(.45 * p, .01, -.2, .5, .07, .08, dark); b(1.4 * p, 0, -.05, .45, .05, .5, dark); w.position.set(.3 * p, .15, .05); bird.add(w); }
+  bird.scale.setScalar(.325); scene.add(bird); }
+const F = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, vy: 0, bank: 0, pitch: 0, flap: 0, grounded: true };
+const B = F;   // (older name used by the map code)
+const HOME = { x: VIL.x - 6, z: VIL.z + 14, yaw: -3 * Math.PI / 4 };
+function perchStart() { Object.assign(F, { x: HOME.x, z: HOME.z, y: surf(HOME.x, HOME.z, 99) + .2, yaw: HOME.yaw, speed: 0, vy: 0, bank: 0, pitch: 0, grounded: true }); }
+// keys: exactly like Pigeon Pigeon
+const KEYS = new Set(), KMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'fast', KeyW: 'fast', ArrowDown: 'slow', KeyS: 'slow', Space: 'up', ShiftLeft: 'down', ShiftRight: 'down', KeyE: 'up', KeyQ: 'down' };
+let farCam = false, gfx = 0;
+addEventListener('keydown', e => { const k = KMAP[e.code]; if (k) { KEYS.add(k); e.preventDefault(); }
+  if (e.code === 'KeyR') perchStart(); if (e.code === 'KeyC') farCam = !farCam; if (e.code === 'KeyH') document.getElementById('help').classList.toggle('hide');
+  if (e.code === 'KeyG') { gfx = (gfx + 1) % 3; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1) * [1, .75, .5][gfx]); resize(); toast('Graphics: ' + ['high', 'medium', 'low'][gfx]); }
+  if (e.code === 'KeyT') toggleMap(); });
+addEventListener('keyup', e => { const k = KMAP[e.code]; if (k) KEYS.delete(k); });
+addEventListener('blur', () => KEYS.clear());
+// touch: drag anywhere on the left to steer (up = climb, down = dive) + Faster / Slow buttons
+const STICK = { x: 0, y: 0, active: false, id: null, ox: 0, oy: 0 };
+const dead = v => { const t = Math.abs(v); return t < .12 ? 0 : Math.sign(v) * Math.min(1, ((t - .12) / .88) ** 1.4); };
+if ((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window) document.body.classList.add('touchmode');
+{ const zone = document.getElementById('stickzone'), base = document.getElementById('stickbase'), knob = document.getElementById('stickknob'), tip = document.getElementById('sticktip'), R = 60;
+  const down = (id, x, y) => { if (STICK.active) return; Object.assign(STICK, { active: true, id, ox: x, oy: y, x: 0, y: 0 }); base.style.left = x + 'px'; base.style.top = y + 'px'; base.style.display = 'block'; knob.style.transform = ''; tip.style.opacity = 0; };
+  const move = (id, x, y) => { if (!STICK.active || id !== STICK.id) return; let dx = x - STICK.ox, dy = y - STICK.oy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } STICK.x = dx / R; STICK.y = -dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; };
+  const up = id => { if (id !== STICK.id) return; Object.assign(STICK, { active: false, id: null, x: 0, y: 0 }); base.style.display = 'none'; };
+  zone.addEventListener('pointerdown', e => { e.preventDefault(); zone.setPointerCapture(e.pointerId); down(e.pointerId, e.clientX, e.clientY); });
+  zone.addEventListener('pointermove', e => move(e.pointerId, e.clientX, e.clientY));
+  for (const ev of ['pointerup', 'pointercancel']) zone.addEventListener(ev, e => up(e.pointerId));
+  document.querySelectorAll('#tbtns [data-k]').forEach(b => { const k = b.dataset.k, on = e => { e.preventDefault(); KEYS.add(k); b.classList.add('on'); }, off = e => { e.preventDefault(); KEYS.delete(k); b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, off); });
+  document.getElementById('tCam').onclick = () => farCam = !farCam; document.getElementById('tNest').onclick = () => perchStart(); }
+// the surface under the bird: ground, water, the bridge, and the tops of buildings and towers
+function surf(x, z, y) {
   let g = Math.max(H(x, z), waterY(x, z));
-  for (const b of COL) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + .6) g = Math.max(g, b.y1);
-  if (BRIDGE) { const dx = x - BRIDGE.x, dz = z - BRIDGE.z, a = Math.cos(BRIDGE.ang) * dx + Math.sin(BRIDGE.ang) * dz, b2 = -Math.sin(BRIDGE.ang) * dx + Math.cos(BRIDGE.ang) * dz; if (Math.abs(a) < BRIDGE.L / 2 && Math.abs(b2) < 3.4 && BRIDGE.y <= y + .6) g = Math.max(g, BRIDGE.y); }
+  for (const b of COL) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) g = Math.max(g, b.y1);
+  if (BRIDGE) { const dx = x - BRIDGE.x, dz = z - BRIDGE.z, a = Math.cos(BRIDGE.ang) * dx + Math.sin(BRIDGE.ang) * dz, c = -Math.sin(BRIDGE.ang) * dx + Math.cos(BRIDGE.ang) * dz; if (Math.abs(a) < BRIDGE.L / 2 && Math.abs(c) < 3.4 && y > BRIDGE.y - 2) g = Math.max(g, BRIDGE.y); }
   return g;
 }
+const Vn = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+let bonkT = 0;
 function updateBird(dt, t) {
-  const turn = (KEY.l ? 1 : 0) - (KEY.r ? 1 : 0);
-  if (!B.fly) { B.yaw += turn * 2.2 * dt; if (KEY.u || KEY.f) { B.fly = true; B.vy = 6; B.spd = 9; } }
-  else {
-    B.yaw += turn * 1.75 * dt;
-    const tgt = KEY.slow ? 5 : KEY.f ? 24 : 14; B.spd += (tgt - B.spd) * Math.min(1, dt * (KEY.f ? 2.5 : 1.2));
-    const vyT = KEY.u ? 7 : KEY.n ? -10 : KEY.f ? 2 : -1; B.vy += (vyT - B.vy) * Math.min(1, dt * 3);
-    let nx = B.x - Math.sin(B.yaw) * B.spd * dt, nz = B.z - Math.cos(B.yaw) * B.spd * dt, ny = Math.min(170, B.y + B.vy * dt);
-    nx = clamp(nx, -WORLD + 5, WORLD - 5); nz = clamp(nz, -WORLD + 5, WORLD - 5);
-    for (const b of COL) if (nx > b.x0 - .5 && nx < b.x1 + .5 && nz > b.z0 - .5 && nz < b.z1 + .5 && ny < b.y1 && ny > b.y0 - 2) { if (B.y >= b.y1 - .2) ny = b.y1 + .02; else { nx = B.x; nz = B.z; B.spd *= .4; } }
-    const g = surfaceAt(nx, nz, Math.max(ny, B.y));
-    if (ny < g + .5) { ny = g + .5; if (KEY.n || KEY.slow || B.spd < 6) { B.fly = false; B.spd = 0; B.vy = 0; } else B.vy = Math.max(B.vy, 0); }
-    B.x = nx; B.y = ny; B.z = nz;
-  }
-  B.bank += ((B.fly ? turn * .55 : 0) - B.bank) * Math.min(1, dt * 5);
-  bird.position.set(B.x, B.y, B.z); bird.rotation.set(0, B.yaw, 0); BODY.rotation.z = B.bank; BODY.rotation.x = B.fly ? clamp(-B.vy * .04, -.35, .35) : 0;
-  const flapping = B.fly && (KEY.u || KEY.f || B.vy > 1); B.flap += dt * (flapping ? 16 : B.fly ? 3 : 0);
-  const wa = B.fly ? (flapping ? Math.sin(B.flap) * .9 : .12 + Math.sin(B.flap) * .05) : 1.25;
-  if (B.fly) { WINGS[0].rotation.set(0, 0, -wa); WINGS[1].rotation.set(0, 0, wa); } else { WINGS[0].rotation.set(0, -1.35, -.15); WINGS[1].rotation.set(0, 1.35, .15); }
-  FEET.forEach(f => f.visible = !B.fly);
+  const s = clamp((KEYS.has('left') ? 1 : 0) - (KEYS.has('right') ? 1 : 0) - (STICK.active ? dead(STICK.x) : 0), -1, 1), r = STICK.active ? dead(STICK.y) : 0;
+  const fast = KEYS.has('fast'), slow = KEYS.has('slow'), up = KEYS.has('up'), down = KEYS.has('down');
+  if (F.grounded) { F.speed = Vn(F.speed, fast ? 4 : 0, 6, dt); F.yaw += s * 2.2 * dt; F.vy = 0; if (up || r > .45) { F.grounded = false; F.vy = 7; F.speed = Math.max(F.speed, 8); } }
+  else { F.speed = Vn(F.speed, fast ? 32 : slow ? 5 : 15, fast ? 1.6 : 2.2, dt); F.yaw += s * 1.5 * dt; let vt = up ? 9 : down ? -14 : -.6; if (r) vt = r > 0 ? 9 * r : 14 * r; F.vy = Vn(F.vy, vt, 3, dt); }
+  bonkT -= dt;
+  const nx = F.x + Math.sin(F.yaw) * F.speed * dt, nz = F.z + Math.cos(F.yaw) * F.speed * dt, ny = F.y + F.vy * dt, P = surf(nx, nz, F.y) + .2;
+  if (ny < P) {
+    if (F.y >= P - 1.2) { F.x = nx; F.z = nz; F.y = P; if (!F.grounded && F.vy < -2) toast('Landed'); F.grounded = true; F.vy = 0; }
+    else { F.speed *= .25; F.yaw += Math.PI * .6 * (s || 1) * .25; if (bonkT <= 0) { toast('Bonk!'); bonkT = .6; } F.y = Math.max(F.y + F.vy * dt, surf(F.x, F.z, F.y) + .2); }
+  } else { F.x = nx; F.z = nz; F.y = Math.min(ny, 300); if (F.grounded && ny > P + .6) F.grounded = false; if (F.grounded) F.y = P; }
+  // keep inside the world: turn back gently at the edge
+  const L = WORLD - 25; if (Math.abs(F.x) > L || Math.abs(F.z) > L) { let a = Math.atan2(-F.x, -F.z) - F.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); F.yaw += a * Math.min(1, 2 * dt); F.x = clamp(F.x, -WORLD + 5, WORLD - 5); F.z = clamp(F.z, -WORLD + 5, WORLD - 5); }
+  F.bank = Vn(F.bank, F.grounded ? 0 : s * .55, 5, dt); F.pitch = Vn(F.pitch, F.grounded ? 0 : clamp(-F.vy * .05, -.6, .5), 5, dt);
+  bird.position.set(F.x, F.y + (F.grounded ? Math.abs(Math.sin(t * 12)) * .12 * (F.speed > .5 ? 1 : 0) : 0), F.z); bird.rotation.set(0, 0, 0); bird.rotateY(F.yaw); bird.rotateX(F.pitch); bird.rotateZ(-F.bank);
+  const hz = F.grounded ? 0 : up || fast || r > .2 ? 16 : F.vy < -6 ? 0 : 7; F.flap += hz * dt; const z = F.grounded ? -.15 : hz === 0 ? .15 : Math.sin(F.flap) * .75;
+  wingR.rotation.z = z; wingL.rotation.z = -z; if (F.grounded) { wingR.rotation.z = -1.2; wingL.rotation.z = 1.2; }
 }
-// ---------- camera ----------
+// ---------- camera (same follow camera; C = far view) ----------
 const camPos = new V3(), look = new V3();
 function updateCam(dt, snap) {
-  const back = new V3(Math.sin(B.yaw), 0, Math.cos(B.yaw)), d = B.fly ? 10 : 7, h = B.fly ? 3.2 : 2.6;
-  const want = new V3(B.x, B.y, B.z).addScaledVector(back, d); want.y += h; want.y = Math.max(want.y, H(want.x, want.z) + 1.2);
-  if (snap) camPos.copy(want); else camPos.lerp(want, 1 - Math.exp(-dt * 4));
-  camera.position.copy(camPos); look.set(B.x, B.y + 1, B.z).addScaledVector(back, -4); camera.lookAt(look);
+  const m = Math.sin(F.yaw), d = Math.cos(F.yaw), b = farCam ? 10 : 2.8, h = farCam ? 3.8 : 1;
+  let x = F.x - m * b, z = F.z - d * b, y = F.y + h; y = Math.max(y, surf(x, z, y) + .4);
+  if (snap) camPos.set(x, y, z); else camPos.set(Vn(camPos.x, x, 6, dt), Vn(camPos.y, y, 6, dt), Vn(camPos.z, z, 6, dt));
+  camera.position.copy(camPos); look.set(F.x + m * 2.5, F.y + .25, F.z + d * 2.5); camera.lookAt(look);
 }

@@ -23,14 +23,14 @@ function drawMap(cv, big) {
     for (const p of PLACES) { if (/Cottage|Croft|Herb|Stables|Chapel|Curtain|Moat|Great Hall|Gatehouse/.test(p.n)) continue; const [a, b] = P(p.x, p.z), w = k.measureText(p.n).width + 10; k.fillStyle = seen.has(p.n) ? 'rgba(250,240,214,.95)' : 'rgba(250,240,214,.7)'; k.fillRect(a - w / 2, b - 9, w, 18); k.fillStyle = '#3a2412'; k.fillText((seen.has(p.n) ? '✓ ' : '') + p.n, a, b); }
     const [a, b] = P(B.x, B.z); arrow(k, a, b, 9);
   } else { const R = 110, s = W / (R * 2), sc = MAPN / (WORLD * 2); k.save(); k.beginPath(); k.arc(W / 2, Hh / 2, W / 2 - 2, 0, 7); k.clip(); k.fillStyle = '#7d9f55'; k.fillRect(0, 0, W, Hh);
-    k.translate(W / 2, Hh / 2); k.rotate(B.yaw); k.drawImage(mapBase, (B.x + WORLD) * sc - R * sc, (B.z + WORLD) * sc - R * sc, R * 2 * sc, R * 2 * sc, -W / 2, -Hh / 2, W, Hh);
+    k.translate(W / 2, Hh / 2); k.rotate(B.yaw + Math.PI); k.drawImage(mapBase, (B.x + WORLD) * sc - R * sc, (B.z + WORLD) * sc - R * sc, R * 2 * sc, R * 2 * sc, -W / 2, -Hh / 2, W, Hh);
     for (const f of FOOD) if (!f.got) { const dx = (f.x - B.x) * s, dz = (f.z - B.z) * s; if (Math.abs(dx) < W / 2 && Math.abs(dz) < Hh / 2) { k.fillStyle = '#ffd23c'; k.strokeStyle = '#7a5a10'; k.beginPath(); k.arc(dx, dz, 3.2, 0, 7); k.fill(); k.stroke(); } }
     k.restore(); arrow(k, W / 2, Hh / 2, 8, 0); k.strokeStyle = '#5a3a1a'; k.lineWidth = 4; k.beginPath(); k.arc(W / 2, Hh / 2, W / 2 - 2, 0, 7); k.stroke();
-    k.fillStyle = '#5a3a1a'; k.font = '700 13px Georgia, serif'; k.textAlign = 'center'; const na = B.yaw; k.fillText('N', W / 2 - Math.sin(-na) * (W / 2 - 12), Hh / 2 - Math.cos(-na) * (Hh / 2 - 12) + 4); }
+    k.fillStyle = '#5a3a1a'; k.font = '700 13px Georgia, serif'; k.textAlign = 'center'; const na = B.yaw + Math.PI; k.fillText('N', W / 2 + Math.sin(na) * (W / 2 - 12), Hh / 2 - Math.cos(na) * (Hh / 2 - 12) + 4); }
 }
-function arrow(k, x, y, s, rot) { k.save(); k.translate(x, y); k.rotate(rot === undefined ? -B.yaw : rot); k.fillStyle = '#e8463c'; k.strokeStyle = '#fff'; k.lineWidth = 2; k.beginPath(); k.moveTo(0, -s); k.lineTo(s * .7, s * .8); k.lineTo(0, s * .4); k.lineTo(-s * .7, s * .8); k.closePath(); k.fill(); k.stroke(); k.restore(); }
+function arrow(k, x, y, s, rot) { k.save(); k.translate(x, y); k.rotate(rot === undefined ? Math.PI - B.yaw : rot); k.fillStyle = '#e8463c'; k.strokeStyle = '#fff'; k.lineWidth = 2; k.beginPath(); k.moveTo(0, -s); k.lineTo(s * .7, s * .8); k.lineTo(0, s * .4); k.lineTo(-s * .7, s * .8); k.closePath(); k.fill(); k.stroke(); k.restore(); }
 function toggleMap() { const m = $('bigmap'); m.classList.toggle('show'); if (m.classList.contains('show')) drawMap($('bigmapC'), true); }
-$('mapBtn').onclick = toggleMap; $('bigmap').onclick = toggleMap;
+$('mini').onclick = toggleMap; $('bigmap').onclick = toggleMap;
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function hud() {
   $('found').textContent = `📜 ${seen.size}/${PLACES.length} places`;
@@ -48,9 +48,9 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt; frame++;
   if (playing) { updateBird(dt, T);
     if (mode === 'hunt') { timeLeft -= dt; if (timeLeft <= 0) { playing = false; $('endB').textContent = `You collected ${foodGot} food and discovered ${seen.size} of ${PLACES.length} places.`; $('end').classList.add('show'); } }
-    for (const f of FOOD) if (!f.got && Math.hypot(f.x - B.x, f.z - B.z) < 2.6 && Math.abs(f.y - B.y) < 2.8) { f.got = true; f.g.visible = false; foodGot++; if (mode === 'hunt') timeLeft += 5; toast((FOODT.find(q => q[0] === f.k)[1]) + '!' + (mode === 'hunt' ? '  +5 s' : '')); }
+    for (const f of FOOD) if (!f.got && Math.hypot(f.x - B.x, f.z - B.z) < 2.2 && Math.abs(f.y - B.y) < 2.2) { f.got = true; f.g.visible = false; foodGot++; if (mode === 'hunt') timeLeft += 5; toast((FOODT.find(q => q[0] === f.k)[1]) + '!' + (mode === 'hunt' ? '  +5 s' : '')); }
     for (const p of PLACES) if (!seen.has(p.n) && Math.hypot(p.x - B.x, p.z - B.z) < p.r && Math.abs(B.y - p.y) < 70) { seen.add(p.n); showFact(p); }
-  } else { B.flap += dt * 1.5; bird.position.set(B.x, B.y, B.z); bird.rotation.y = B.yaw; }
+  } else { bird.position.set(F.x, F.y, F.z); bird.rotation.set(0, F.yaw, 0); wingR.rotation.z = -1.2; wingL.rotation.z = 1.2; }
   updateCam(dt, false); factTick(dt); if (frame % 6 === 0) hud();
   for (const f of LIVE) f(T, dt);
   for (const f of FLAGS) { const a = f.m.geometry.attributes.position, b = f.base; for (let i = 0; i < a.count; i++) { const x = b[i * 3] + 1.6; a.array[i * 3 + 2] = b[i * 3 + 2] + Math.sin(T * 5 + x * 1.6 + f.ph) * .22 * x / 3.2; } a.needsUpdate = true; f.m.geometry.computeVertexNormals(); }
@@ -66,4 +66,4 @@ function loop(now) {
   renderer.render(scene, camera); requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__mv = { B, PLACES, FOOD, COL, start, KEY };
+window.__mv = { B: F, PLACES, FOOD, COL, start, KEYS };
